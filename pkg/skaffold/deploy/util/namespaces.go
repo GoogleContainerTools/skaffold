@@ -26,13 +26,21 @@ import (
 )
 
 // GetAllPodNamespaces lists the namespaces that should be watched.
-// + The namespace passed on the command line
-// + Current kube context's namespace
-// + Namespaces referenced in Helm releases
+//   - The namespace passed on the command line
+//   - Current kube context's namespace, unless every pipeline only deploys Helm
+//     releases that each set their own namespace (nothing is deployed there then)
+//   - Namespaces referenced in Helm releases
 func GetAllPodNamespaces(configNamespace string, pipelines []latest.Pipeline) ([]string, error) {
 	nsMap := make(map[string]bool)
 
-	if configNamespace == "" {
+	switch {
+	case configNamespace != "":
+		nsMap[configNamespace] = true
+	case onlyNamespacedHelmReleases(pipelines):
+		// Every release names its namespace, so nothing lands in the kube context's
+		// namespace. Watching it anyway makes the status check fail for users who
+		// can only access the release namespaces (#7460).
+	default:
 		// Get current kube context's namespace
 		config, err := kubectx.CurrentConfig()
 		if err != nil {
@@ -45,8 +53,6 @@ func GetAllPodNamespaces(configNamespace string, pipelines []latest.Pipeline) ([
 		} else {
 			nsMap[""] = true
 		}
-	} else {
-		nsMap[configNamespace] = true
 	}
 
 	// Set additional namespaces each helm release referenced
@@ -66,6 +72,33 @@ func GetAllPodNamespaces(configNamespace string, pipelines []latest.Pipeline) ([
 
 	sort.Strings(namespaces)
 	return namespaces, nil
+}
+
+// onlyNamespacedHelmReleases reports whether every pipeline deploys only Helm releases
+// and every one of those releases sets a namespace.
+func onlyNamespacedHelmReleases(pipelines []latest.Pipeline) bool {
+	if len(pipelines) == 0 {
+		return false
+	}
+	for _, cfg := range pipelines {
+		deploy := cfg.Deploy
+		if deploy.LegacyHelmDeploy == nil || len(deploy.LegacyHelmDeploy.Releases) == 0 {
+			return false
+		}
+		if deploy.KubectlDeploy != nil || deploy.KptDeploy != nil || deploy.DockerDeploy != nil || deploy.CloudRunDeploy != nil {
+			return false
+		}
+		render := cfg.Render
+		if len(render.RawK8s) > 0 || len(render.RemoteManifests) > 0 || render.Kustomize != nil || render.Helm != nil || len(render.Kpt) > 0 {
+			return false
+		}
+		for _, release := range deploy.LegacyHelmDeploy.Releases {
+			if release.Namespace == "" {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func collectHelmReleasesNamespaces(pipelines []latest.Pipeline) ([]string, error) {
