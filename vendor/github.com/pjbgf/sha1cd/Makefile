@@ -17,6 +17,36 @@ test:
 bench:
 	go test -benchmem -run=^$$ -bench ^Benchmark ./...
 
+# bench-compare compares the hashing benchmarks of the working tree against
+# BASE on the same machine. The two builds run in turns, so that any drift
+# over the run affects both of them alike. BASE is extracted into a new
+# temporary directory, which also holds the results.
+BASE ?= origin/main
+export BASE
+BENCH_COUNT ?= 8
+BENCH_RANDOM = ^BenchmarkHashRandom$$/^(8|1024|8192)$$/^fragment(8|1024|8192)$$/^(sha1|sha1cd_native|sha1cd_generic)$$
+BENCH_COLLISION = ^BenchmarkHashWithCollision$$/^fragment640$$/^sha1cd_(native|generic)$$
+BENCHSTAT_VERSION = v0.0.0-20260709024250-82a0b07e230d
+
+.PHONY: bench-compare
+bench-compare:
+	@set -e; base="$$(git rev-parse --verify --end-of-options "$$BASE^{commit}")"; \
+	out="$$(mktemp -d)"; echo "comparing against $$base, results in $$out"; \
+	mkdir "$$out/base"; \
+	git archive "$$base" | tar -x -C "$$out/base"; \
+	(cd "$$out/base" && go test -c -o "$$out/base.test" ./test/); \
+	go test -c -o "$$out/head.test" ./test/; \
+	for i in $$(seq $(BENCH_COUNT)); do \
+		for v in base head; do \
+			if [ "$$v" = base ]; then dir="$$out/base/test"; else dir=test; fi; \
+			(cd "$$dir" && \
+				"$$out/$$v.test" -test.run '^$$' -test.count 1 -test.bench '$(BENCH_RANDOM)' >> "$$out/$$v.txt" && \
+				"$$out/$$v.test" -test.run '^$$' -test.count 1 -test.bench '$(BENCH_COLLISION)' >> "$$out/$$v.txt"); \
+		done; \
+	done; \
+	go run golang.org/x/perf/cmd/benchstat@$(BENCHSTAT_VERSION) -filter '.unit:(sec/op OR B/s)' \
+		base="$$out/base.txt" head="$$out/head.txt"
+
 # go test only fuzzes a single target per invocation, so each one is run in
 # turn for FUZZ_TIME.
 .PHONY: fuzz
