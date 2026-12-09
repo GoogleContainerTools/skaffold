@@ -135,164 +135,86 @@ func checkCollision(
 	h *[shared.WordBuffers]uint32,
 	mask uint32,
 ) bool {
-	if mask != 0 {
-		dvs := ubc.SHA1_dvs()
+	dvs := ubc.SHA1_dvs()
 
-		for i := 0; dvs[i].DvType != 0; i++ {
-			if (mask & ((uint32)(1) << uint32(dvs[i].MaskB))) != 0 {
-				var csState *[shared.WordBuffers]uint32
-				switch dvs[i].TestT {
-				case 58:
-					csState = &cs[1]
-				case 65:
-					csState = &cs[2]
-				case 0:
-					csState = &cs[0]
-				default:
-					panic(fmt.Sprintf("dvs data is trying to use a testT that isn't available: %d", dvs[i].TestT))
-				}
+	// Walk the set bits rather than the table, whose entries are indexed
+	// by their mask bit, so that only the candidates are read.
+	for rest := mask; rest != 0; rest &= rest - 1 {
+		dv := &dvs[bits.TrailingZeros32(rest)]
+		var csState *[shared.WordBuffers]uint32
+		switch dv.TestT {
+		case 58:
+			csState = &cs[1]
+		case 65:
+			csState = &cs[2]
+		default:
+			panic(fmt.Sprintf("dvs data is trying to use a testT that isn't available: %d", dv.TestT))
+		}
 
-				col := hasCollided(
-					dvs[i].TestT, // testT is the step number
-					// m2 is a secondary message created XORing with
-					// ubc's DM prior to the SHA recompression step.
-					m1, &dvs[i].Dm,
-					csState,
-					h)
-
-				if col {
-					return true
-				}
-			}
+		// The partner block is m1 XOR the DV's message difference.
+		if hasCollided(dv.TestT, m1, &dv.Dm, csState, h) {
+			return true
 		}
 	}
 	return false
 }
 
+// hasCollided reports whether the partner block m1 XOR dm, whose state before
+// step is state, reaches the chaining value h from some input chaining value.
+//
+// state holds A to E in order, as every block implementation stores them.
+// The port of ubc_check.c's recompression this replaces read the state
+// before step 58 in the rotated layout the C code stores it in, so it never
+// confirmed an attack along the DVs that are tested from step 58.
+//
 //go:nosplit
 func hasCollided(step uint32, m1, dm *[shared.Rounds]uint32,
 	state *[shared.WordBuffers]uint32, h *[shared.WordBuffers]uint32) bool {
-	// Intermediary Hash Value.
-	ihv := [shared.WordBuffers]uint32{}
-
+	// Walk back from the state before step to the partner's input chaining
+	// value. Undoing step i recovers B from C, and E from the A it produced.
 	a, b, c, d, e := state[0], state[1], state[2], state[3], state[4]
-
-	// Walk backwards from current step to undo previous compression.
-	// The existing collision detection does not have dvs higher than 65,
-	// start value of i accordingly.
-	for i := uint32(64); i >= 60; i-- {
-		a, b, c, d, e = b, c, d, e, a
-		if step > i {
-			b = bits.RotateLeft32(b, -30)
-			f := b ^ c ^ d
-			e -= bits.RotateLeft32(a, 5) + f + shared.K3 + (m1[i] ^ dm[i]) // m2 = m1 ^ dm.
-		}
+	i := int(step) - 1
+	for ; i >= 60; i-- {
+		next := a
+		a, b, c, d = b, bits.RotateLeft32(c, 2), d, e
+		e = next - (bits.RotateLeft32(a, 5) + (b ^ c ^ d) + shared.K3 + (m1[i] ^ dm[i]))
 	}
-	for i := uint32(59); i >= 40; i-- {
-		a, b, c, d, e = b, c, d, e, a
-		if step > i {
-			b = bits.RotateLeft32(b, -30)
-			f := ((b | c) & d) | (b & c)
-			e -= bits.RotateLeft32(a, 5) + f + shared.K2 + (m1[i] ^ dm[i])
-		}
+	for ; i >= 40; i-- {
+		next := a
+		a, b, c, d = b, bits.RotateLeft32(c, 2), d, e
+		e = next - (bits.RotateLeft32(a, 5) + ((b|c)&d | b&c) + shared.K2 + (m1[i] ^ dm[i]))
 	}
-	for i := uint32(39); i >= 20; i-- {
-		a, b, c, d, e = b, c, d, e, a
-		if step > i {
-			b = bits.RotateLeft32(b, -30)
-			f := b ^ c ^ d
-			e -= bits.RotateLeft32(a, 5) + f + shared.K1 + (m1[i] ^ dm[i])
-		}
+	for ; i >= 20; i-- {
+		next := a
+		a, b, c, d = b, bits.RotateLeft32(c, 2), d, e
+		e = next - (bits.RotateLeft32(a, 5) + (b ^ c ^ d) + shared.K1 + (m1[i] ^ dm[i]))
 	}
-	for i := uint32(20); i > 0; i-- {
-		j := i - 1
-		a, b, c, d, e = b, c, d, e, a
-		if step > j {
-			b = bits.RotateLeft32(b, -30) // undo the rotate left
-			f := b&c | (^b)&d
-			// subtract from e
-			e -= bits.RotateLeft32(a, 5) + f + shared.K0 + (m1[j] ^ dm[j])
-		}
+	for ; i >= 0; i-- {
+		next := a
+		a, b, c, d = b, bits.RotateLeft32(c, 2), d, e
+		e = next - (bits.RotateLeft32(a, 5) + (b&c | ^b&d) + shared.K0 + (m1[i] ^ dm[i]))
 	}
+	ihv := [shared.WordBuffers]uint32{a, b, c, d, e}
 
-	ihv[0] = a
-	ihv[1] = b
-	ihv[2] = c
-	ihv[3] = d
-	ihv[4] = e
-	a = state[0]
-	b = state[1]
-	c = state[2]
-	d = state[3]
-	e = state[4]
-
-	// Recompress blocks based on the current step.
-	// The existing collision detection does not have dvs below 58, so they have been removed
-	// from the source code. If new dvs are added which target rounds below 40, that logic
-	// will need to be readded here.
-	for i := uint32(40); i < 60; i++ {
-		if step <= i {
-			f := ((b | c) & d) | (b & c)
-			t := bits.RotateLeft32(a, 5) + f + e + shared.K2 + (m1[i] ^ dm[i])
-			a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
-		}
-	}
-	for i := uint32(60); i < 80; i++ {
-		if step <= i {
-			f := b ^ c ^ d
-			t := bits.RotateLeft32(a, 5) + f + e + shared.K3 + (m1[i] ^ dm[i])
-			a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
-		}
-	}
-
-	ihv[0] += a
-	ihv[1] += b
-	ihv[2] += c
-	ihv[3] += d
-	ihv[4] += e
-
-	if ((ihv[0] ^ h[0]) | (ihv[1] ^ h[1]) |
-		(ihv[2] ^ h[2]) | (ihv[3] ^ h[3]) | (ihv[4] ^ h[4])) == 0 {
-		return true
-	}
-
-	return false
-}
-
-// rectifyCompressionState fixes the compression state when using the
-// SIMD implementations.
-//
-// Due to the way that hardware acceleration works, the rounds
-// are executed 4 at a time. Therefore, the state for cs58 and cs65
-// are not available directly through the assembly logic. The states
-// returned are for cs56 and cs64. This function updates indexes 1 and 2
-// of cs to contain the respective CS values for rounds 58 and 65.
-//
-//go:nosplit
-func rectifyCompressionState(
-	m1 *[shared.Rounds]uint32,
-	cs *[shared.PreStepState][shared.WordBuffers]uint32,
-) {
-	if cs == nil {
-		return
-	}
-
-	// The words are loaded and stored one at a time. Passing [5]uint32 values
-	// around made the compiler reload them with wider moves than they were
-	// stored with, which stalled on store forwarding each time.
-
-	// Advance cs[1] from the state before step 56 to the one before step 58.
-	a, b, c, d, e := cs[1][0], cs[1][1], cs[1][2], cs[1][3], cs[1][4]
-	for i := 56; i < 58; i++ {
-		f := ((b | c) & d) | (b & c)
-		t := bits.RotateLeft32(a, 5) + f + e + m1[i] + shared.K2
+	// Run forward from the same state to the end of the block.
+	a, b, c, d, e = state[0], state[1], state[2], state[3], state[4]
+	i = int(step)
+	for ; i < 20; i++ {
+		t := bits.RotateLeft32(a, 5) + (b&c | ^b&d) + e + shared.K0 + (m1[i] ^ dm[i])
 		a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
 	}
-	cs[1][0], cs[1][1], cs[1][2], cs[1][3], cs[1][4] = a, b, c, d, e
+	for ; i < 40; i++ {
+		t := bits.RotateLeft32(a, 5) + (b ^ c ^ d) + e + shared.K1 + (m1[i] ^ dm[i])
+		a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
+	}
+	for ; i < 60; i++ {
+		t := bits.RotateLeft32(a, 5) + ((b|c)&d | b&c) + e + shared.K2 + (m1[i] ^ dm[i])
+		a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
+	}
+	for ; i < 80; i++ {
+		t := bits.RotateLeft32(a, 5) + (b ^ c ^ d) + e + shared.K3 + (m1[i] ^ dm[i])
+		a, b, c, d, e = t, a, bits.RotateLeft32(b, 30), c, d
+	}
 
-	// Advance cs[2] from the state before step 64 to the one before step 65.
-	a, b, c, d, e = cs[2][0], cs[2][1], cs[2][2], cs[2][3], cs[2][4]
-	f := b ^ c ^ d
-	t := bits.RotateLeft32(a, 5) + f + e + m1[64] + shared.K3
-	cs[2][0], cs[2][1], cs[2][2], cs[2][3], cs[2][4] = t, a, bits.RotateLeft32(b, 30), c, d
+	return ((ihv[0]+a)^h[0])|((ihv[1]+b)^h[1])|((ihv[2]+c)^h[2])|((ihv[3]+d)^h[3])|((ihv[4]+e)^h[4]) == 0
 }

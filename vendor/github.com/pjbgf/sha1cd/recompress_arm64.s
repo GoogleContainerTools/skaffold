@@ -1,0 +1,523 @@
+//go:build !noasm && gc && arm64
+
+#include "textflag.h"
+
+// func recompressARMv8(m1, dm *[80]uint32, from uint32, at, h *[5]uint32) bool
+//
+// recompressARMv8 reports whether the partner block m1 XOR dm, whose state
+// before step from (60 or 64) is at, reaches the chaining value h from some
+// input chaining value. It asks what hasCollided asks, forwards, as the SHA-1
+// instructions only go that way: out from at to step 80 gives the input value
+// the partner would need, h minus that state, and in from that value must
+// arrive back at at. The steps in between are a bijection, so both questions
+// have the same answer. It mirrors recompressSHANI.
+//
+// V2 holds A to D in lane order and V1 holds E, as in blockARM64. SHA1H turns
+// the A saved in V3 before each group into the E four steps later.
+TEXT ·recompressARMv8(SB), NOSPLIT, $0-41
+	MOVD m1+0(FP), R0
+	MOVD dm+8(FP), R1
+	MOVWU from+16(FP), R2
+	MOVD at+24(FP), R3
+	MOVD h+32(FP), R4
+
+	MOVD $·sha1Ks(SB), R5
+	VLD1 (R5), [V19.S4]
+	VDUP V19.S[0], V20.S4
+	VDUP V19.S[1], V21.S4
+	VDUP V19.S[2], V22.S4
+	VDUP V19.S[3], V23.S4
+
+	CMPW $60, R2
+	BEQ  from60
+	B    from64
+
+from60:
+	// Out from the partner's state at step 60 to step 80.
+	VLD1 (R3), [V2.S4]
+	FMOVS 16(R3), F1
+
+	// Rounds 60-63
+	ADD $240, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $240, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 64-67
+	ADD $256, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $256, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 68-71
+	ADD $272, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $272, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 72-75
+	ADD $288, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $288, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 76-79
+	ADD $304, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $304, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// The chaining value an attack would have to start from is the
+	// output minus the state at step 80.
+	VLD1 (R4), [V6.S4]
+	VSUB V2.S4, V6.S4, V2.S4
+	VMOV V1.S[0], R7
+	MOVWU 16(R4), R8
+	SUBW R7, R8, R8
+	VMOV R8, V1.S[0]
+
+	// In from that value to step 60, which must arrive at the same state.
+	// Rounds 0-3
+	ADD $0, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $0, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 4-7
+	ADD $16, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $16, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 8-11
+	ADD $32, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $32, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 12-15
+	ADD $48, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $48, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 16-19
+	ADD $64, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $64, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 20-23
+	ADD $80, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $80, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 24-27
+	ADD $96, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $96, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 28-31
+	ADD $112, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $112, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 32-35
+	ADD $128, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $128, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 36-39
+	ADD $144, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $144, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 40-43
+	ADD $160, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $160, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 44-47
+	ADD $176, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $176, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 48-51
+	ADD $192, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $192, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 52-55
+	ADD $208, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $208, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 56-59
+	ADD $224, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $224, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	B compare
+
+from64:
+	// Out from the partner's state at step 64 to step 80.
+	VLD1 (R3), [V2.S4]
+	FMOVS 16(R3), F1
+
+	// Rounds 64-67
+	ADD $256, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $256, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 68-71
+	ADD $272, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $272, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 72-75
+	ADD $288, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $288, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 76-79
+	ADD $304, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $304, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// The chaining value an attack would have to start from is the
+	// output minus the state at step 80.
+	VLD1 (R4), [V6.S4]
+	VSUB V2.S4, V6.S4, V2.S4
+	VMOV V1.S[0], R7
+	MOVWU 16(R4), R8
+	SUBW R7, R8, R8
+	VMOV R8, V1.S[0]
+
+	// In from that value to step 64, which must arrive at the same state.
+	// Rounds 0-3
+	ADD $0, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $0, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 4-7
+	ADD $16, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $16, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 8-11
+	ADD $32, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $32, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 12-15
+	ADD $48, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $48, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 16-19
+	ADD $64, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $64, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V20.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1C V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 20-23
+	ADD $80, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $80, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 24-27
+	ADD $96, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $96, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 28-31
+	ADD $112, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $112, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 32-35
+	ADD $128, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $128, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 36-39
+	ADD $144, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $144, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V21.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 40-43
+	ADD $160, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $160, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 44-47
+	ADD $176, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $176, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 48-51
+	ADD $192, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $192, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 52-55
+	ADD $208, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $208, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 56-59
+	ADD $224, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $224, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V22.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1M V16.S4, V1, V2
+	SHA1H V3, V1
+
+	// Rounds 60-63
+	ADD $240, R0, R6
+	VLD1 (R6), [V4.S4]
+	ADD $240, R1, R6
+	VLD1 (R6), [V5.S4]
+	VEOR V5.B16, V4.B16, V4.B16
+	VADD V23.S4, V4.S4, V16.S4
+	VMOV V2.B16, V3.B16
+	SHA1P V16.S4, V1, V2
+	SHA1H V3, V1
+
+	B compare
+
+compare:
+	// V2 and V1 hold the state reached, which must equal at.
+	VLD1 (R3), [V6.S4]
+	VEOR V6.B16, V2.B16, V6.B16
+	VMOV V6.D[0], R7
+	VMOV V6.D[1], R8
+	ORR R8, R7, R7
+	VMOV V1.S[0], R8
+	MOVWU 16(R3), R9
+	EORW R9, R8, R8
+	ORR R8, R7, R7
+	CMP $0, R7
+	CSET EQ, R7
+	MOVB R7, ret+40(FP)
+	RET
