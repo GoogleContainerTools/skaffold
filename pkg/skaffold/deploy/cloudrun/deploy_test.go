@@ -1053,3 +1053,73 @@ func TestCleanupMultipleResources(tOuter *testing.T) {
 		})
 	}
 }
+
+func TestDeployServiceWithSandboxes(tOuter *testing.T) {
+	testutil.Run(tOuter, "existing service response contains sandboxes object", func(t *testutil.T) {
+		const servicePath = "/v1/projects/testProject/locations/us-central1/services/test-service"
+		const serviceWithSandboxesJSON = `{
+			"apiVersion": "serving.knative.dev/v1",
+			"kind": "Service",
+			"metadata": {"name": "test-service", "namespace": "testProject"},
+			"spec": {
+				"template": {
+					"spec": {
+						"containers": [{"image": "gcr.io/testProject/app"}],
+						"sandboxes": {}
+					}
+				}
+			}
+		}`
+
+		var gotGet, gotPut bool
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != servicePath {
+				http.Error(w, "unexpected path: "+r.URL.Path, http.StatusNotFound)
+				return
+			}
+			switch r.Method {
+			case http.MethodGet:
+				gotGet = true
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(serviceWithSandboxesJSON))
+			case http.MethodPut:
+				gotPut = true
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(serviceWithSandboxesJSON))
+			default:
+				http.Error(w, "unexpected method: "+r.Method, http.StatusMethodNotAllowed)
+			}
+		}))
+		defer ts.Close()
+
+		deployer, _ := NewDeployer(
+			&runcontext.RunContext{},
+			&label.DefaultLabeller{},
+			&latest.CloudRunDeploy{
+				ProjectID: "testProject",
+				Region:    "us-central1",
+			},
+			configName,
+			defaultStatusCheckDeadline,
+			false,
+			util.Ptr(true),
+		)
+		deployer.clientOptions = append(deployer.clientOptions, option.WithEndpoint(ts.URL), option.WithoutAuthentication())
+		deployer.useGcpOptions = false
+
+		manifestBytes, err := json.Marshal(&run.Service{
+			ApiVersion: "serving.knative.dev/v1",
+			Kind:       "Service",
+			Metadata:   &run.ObjectMeta{Name: "test-service"},
+		})
+		t.CheckNoError(err)
+
+		manifestsByConfig := manifest.NewManifestListByConfig()
+		manifestsByConfig.Add(configName, manifest.ManifestList{manifestBytes})
+
+		err = deployer.Deploy(context.Background(), io.Discard, []graph.Artifact{}, manifestsByConfig)
+		t.CheckNoError(err)
+		t.CheckDeepEqual(true, gotGet)
+		t.CheckDeepEqual(true, gotPut)
+	})
+}
