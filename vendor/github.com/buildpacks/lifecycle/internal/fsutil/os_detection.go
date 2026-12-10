@@ -23,8 +23,8 @@ type Detector interface {
 
 // DefaultDetector implements Detector
 type DefaultDetector struct {
-	once sync.Once
 	info *OSInfo
+	once sync.Once
 }
 
 // HasSystemdFile returns true if /etc/os-release exists with contents
@@ -48,15 +48,18 @@ func (d *DefaultDetector) GetInfo(osReleaseContents string) OSInfo {
 	lines := strings.SplitSeq(osReleaseContents, "\n")
 	for line := range lines {
 		// os-release is described as a CSV file with "=" as the separator char, but it's also a key-value pairs file.
-		parts := strings.Split(line, "=")
-		if len(parts) > 2 {
-			continue // this shouldn't happen but what's an error, really?
+		// Cut at the first separator, so a value containing "=" survives and a line without one is skipped
+		// rather than indexed.
+		key, value, found := strings.Cut(line, "=")
+		if !found {
+			continue // not a key-value pair; comments and blank lines land here too
 		}
-		toTrim := "\" " // we'll strip these chars (runes) from the string. What's a parser, really?
-		if parts[0] == "ID" {
-			ret.Name = strings.Trim(parts[1], toTrim)
-		} else if parts[0] == "VERSION_ID" {
-			ret.Version = strings.Trim(parts[1], toTrim)
+		toTrim := "\"' " // we'll strip these chars (runes) from the string. What's a parser, really?
+		switch key {
+		case "ID":
+			ret.Name = strings.Trim(value, toTrim)
+		case "VERSION_ID":
+			ret.Version = strings.Trim(value, toTrim)
 		}
 		if len(ret.Name) > 0 && len(ret.Version) > 0 {
 			break

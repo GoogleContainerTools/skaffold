@@ -29,7 +29,7 @@ type StackMetadata struct {
 type TargetMetadata struct {
 	OS          string     `json:"os" toml:"os"`
 	Arch        string     `json:"arch" toml:"arch"`
-	ArchVariant string     `json:"arch-variant,omitempty" toml:"arch-variant"`
+	ArchVariant string     `json:"arch-variant,omitempty" toml:"variant"`
 	Distros     []OSDistro `json:"distros,omitempty" toml:"distros"`
 }
 

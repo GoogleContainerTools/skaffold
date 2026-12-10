@@ -9,6 +9,26 @@ import (
 	"github.com/aws/smithy-go/middleware"
 )
 
+type validateOpAssociateRepositories struct {
+}
+
+func (*validateOpAssociateRepositories) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpAssociateRepositories) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*AssociateRepositoriesInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpAssociateRepositoriesInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpBatchCheckLayerAvailability struct {
 }
 
@@ -69,6 +89,26 @@ func (m *validateOpCompleteLayerUpload) HandleInitialize(ctx context.Context, in
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpCreatePremiumRepository struct {
+}
+
+func (*validateOpCreatePremiumRepository) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpCreatePremiumRepository) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*CreatePremiumRepositoryInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpCreatePremiumRepositoryInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpCreateRepository struct {
 }
 
@@ -84,6 +124,46 @@ func (m *validateOpCreateRepository) HandleInitialize(ctx context.Context, in mi
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpCreateRepositoryInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpDeletePremiumRepository struct {
+}
+
+func (*validateOpDeletePremiumRepository) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDeletePremiumRepository) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DeletePremiumRepositoryInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDeletePremiumRepositoryInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpDeletePremiumRepositoryPolicy struct {
+}
+
+func (*validateOpDeletePremiumRepositoryPolicy) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDeletePremiumRepositoryPolicy) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DeletePremiumRepositoryPolicyInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDeletePremiumRepositoryPolicyInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -129,6 +209,66 @@ func (m *validateOpDeleteRepositoryPolicy) HandleInitialize(ctx context.Context,
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpDescribeEntitledImages struct {
+}
+
+func (*validateOpDescribeEntitledImages) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDescribeEntitledImages) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DescribeEntitledImagesInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDescribeEntitledImagesInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpDescribeEntitledImageTags struct {
+}
+
+func (*validateOpDescribeEntitledImageTags) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDescribeEntitledImageTags) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DescribeEntitledImageTagsInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDescribeEntitledImageTagsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpDescribeImageScanFindings struct {
+}
+
+func (*validateOpDescribeImageScanFindings) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDescribeImageScanFindings) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DescribeImageScanFindingsInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDescribeImageScanFindingsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpDescribeImages struct {
 }
 
@@ -164,6 +304,86 @@ func (m *validateOpDescribeImageTags) HandleInitialize(ctx context.Context, in m
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpDescribeImageTagsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpDisassociateRepositories struct {
+}
+
+func (*validateOpDisassociateRepositories) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDisassociateRepositories) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DisassociateRepositoriesInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDisassociateRepositoriesInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetDownloadUrlForPublisherReport struct {
+}
+
+func (*validateOpGetDownloadUrlForPublisherReport) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetDownloadUrlForPublisherReport) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetDownloadUrlForPublisherReportInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetDownloadUrlForPublisherReportInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetPremiumRepositoryCatalogData struct {
+}
+
+func (*validateOpGetPremiumRepositoryCatalogData) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetPremiumRepositoryCatalogData) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetPremiumRepositoryCatalogDataInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetPremiumRepositoryCatalogDataInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetPremiumRepositoryPolicy struct {
+}
+
+func (*validateOpGetPremiumRepositoryPolicy) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetPremiumRepositoryPolicy) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetPremiumRepositoryPolicyInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetPremiumRepositoryPolicyInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -269,6 +489,46 @@ func (m *validateOpPutImage) HandleInitialize(ctx context.Context, in middleware
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpPutPremiumRepositoryCatalogData struct {
+}
+
+func (*validateOpPutPremiumRepositoryCatalogData) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpPutPremiumRepositoryCatalogData) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*PutPremiumRepositoryCatalogDataInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpPutPremiumRepositoryCatalogDataInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpPutPremiumRepositoryProducts struct {
+}
+
+func (*validateOpPutPremiumRepositoryProducts) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpPutPremiumRepositoryProducts) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*PutPremiumRepositoryProductsInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpPutPremiumRepositoryProductsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpPutRepositoryCatalogData struct {
 }
 
@@ -289,6 +549,46 @@ func (m *validateOpPutRepositoryCatalogData) HandleInitialize(ctx context.Contex
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpSetImageStatus struct {
+}
+
+func (*validateOpSetImageStatus) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpSetImageStatus) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*SetImageStatusInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpSetImageStatusInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpSetPremiumRepositoryPolicy struct {
+}
+
+func (*validateOpSetPremiumRepositoryPolicy) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpSetPremiumRepositoryPolicy) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*SetPremiumRepositoryPolicyInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpSetPremiumRepositoryPolicyInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpSetRepositoryPolicy struct {
 }
 
@@ -304,6 +604,26 @@ func (m *validateOpSetRepositoryPolicy) HandleInitialize(ctx context.Context, in
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpSetRepositoryPolicyInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpSetRepositoryState struct {
+}
+
+func (*validateOpSetRepositoryState) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpSetRepositoryState) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*SetRepositoryStateInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpSetRepositoryStateInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -369,6 +689,10 @@ func (m *validateOpUploadLayerPart) HandleInitialize(ctx context.Context, in mid
 	return next.HandleInitialize(ctx, in)
 }
 
+func addOpAssociateRepositoriesValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpAssociateRepositories{}, middleware.After)
+}
+
 func addOpBatchCheckLayerAvailabilityValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpBatchCheckLayerAvailability{}, middleware.After)
 }
@@ -381,8 +705,20 @@ func addOpCompleteLayerUploadValidationMiddleware(stack *middleware.Stack) error
 	return stack.Initialize.Add(&validateOpCompleteLayerUpload{}, middleware.After)
 }
 
+func addOpCreatePremiumRepositoryValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpCreatePremiumRepository{}, middleware.After)
+}
+
 func addOpCreateRepositoryValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpCreateRepository{}, middleware.After)
+}
+
+func addOpDeletePremiumRepositoryValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDeletePremiumRepository{}, middleware.After)
+}
+
+func addOpDeletePremiumRepositoryPolicyValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDeletePremiumRepositoryPolicy{}, middleware.After)
 }
 
 func addOpDeleteRepositoryValidationMiddleware(stack *middleware.Stack) error {
@@ -393,12 +729,40 @@ func addOpDeleteRepositoryPolicyValidationMiddleware(stack *middleware.Stack) er
 	return stack.Initialize.Add(&validateOpDeleteRepositoryPolicy{}, middleware.After)
 }
 
+func addOpDescribeEntitledImagesValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDescribeEntitledImages{}, middleware.After)
+}
+
+func addOpDescribeEntitledImageTagsValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDescribeEntitledImageTags{}, middleware.After)
+}
+
+func addOpDescribeImageScanFindingsValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDescribeImageScanFindings{}, middleware.After)
+}
+
 func addOpDescribeImagesValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpDescribeImages{}, middleware.After)
 }
 
 func addOpDescribeImageTagsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpDescribeImageTags{}, middleware.After)
+}
+
+func addOpDisassociateRepositoriesValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDisassociateRepositories{}, middleware.After)
+}
+
+func addOpGetDownloadUrlForPublisherReportValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetDownloadUrlForPublisherReport{}, middleware.After)
+}
+
+func addOpGetPremiumRepositoryCatalogDataValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetPremiumRepositoryCatalogData{}, middleware.After)
+}
+
+func addOpGetPremiumRepositoryPolicyValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetPremiumRepositoryPolicy{}, middleware.After)
 }
 
 func addOpGetRepositoryCatalogDataValidationMiddleware(stack *middleware.Stack) error {
@@ -421,12 +785,32 @@ func addOpPutImageValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutImage{}, middleware.After)
 }
 
+func addOpPutPremiumRepositoryCatalogDataValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpPutPremiumRepositoryCatalogData{}, middleware.After)
+}
+
+func addOpPutPremiumRepositoryProductsValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpPutPremiumRepositoryProducts{}, middleware.After)
+}
+
 func addOpPutRepositoryCatalogDataValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutRepositoryCatalogData{}, middleware.After)
 }
 
+func addOpSetImageStatusValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpSetImageStatus{}, middleware.After)
+}
+
+func addOpSetPremiumRepositoryPolicyValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpSetPremiumRepositoryPolicy{}, middleware.After)
+}
+
 func addOpSetRepositoryPolicyValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpSetRepositoryPolicy{}, middleware.After)
+}
+
+func addOpSetRepositoryStateValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpSetRepositoryState{}, middleware.After)
 }
 
 func addOpTagResourceValidationMiddleware(stack *middleware.Stack) error {
@@ -439,6 +823,30 @@ func addOpUntagResourceValidationMiddleware(stack *middleware.Stack) error {
 
 func addOpUploadLayerPartValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpUploadLayerPart{}, middleware.After)
+}
+
+func validateOpAssociateRepositoriesInput(v *AssociateRepositoriesInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "AssociateRepositoriesInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if len(v.RepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryType"))
+	}
+	if v.AssociatedRepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AssociatedRepositoryName"))
+	}
+	if len(v.AssociatedRepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("AssociatedRepositoryType"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
 }
 
 func validateOpBatchCheckLayerAvailabilityInput(v *BatchCheckLayerAvailabilityInput) error {
@@ -498,11 +906,59 @@ func validateOpCompleteLayerUploadInput(v *CompleteLayerUploadInput) error {
 	}
 }
 
+func validateOpCreatePremiumRepositoryInput(v *CreatePremiumRepositoryInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "CreatePremiumRepositoryInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.MarketplaceProducts == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("MarketplaceProducts"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpCreateRepositoryInput(v *CreateRepositoryInput) error {
 	if v == nil {
 		return nil
 	}
 	invalidParams := smithy.InvalidParamsError{Context: "CreateRepositoryInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpDeletePremiumRepositoryInput(v *DeletePremiumRepositoryInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DeletePremiumRepositoryInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpDeletePremiumRepositoryPolicyInput(v *DeletePremiumRepositoryPolicyInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DeletePremiumRepositoryPolicyInput"}
 	if v.RepositoryName == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
 	}
@@ -543,6 +999,60 @@ func validateOpDeleteRepositoryPolicyInput(v *DeleteRepositoryPolicyInput) error
 	}
 }
 
+func validateOpDescribeEntitledImagesInput(v *DescribeEntitledImagesInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DescribeEntitledImagesInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.RegistryAlias == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RegistryAlias"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpDescribeEntitledImageTagsInput(v *DescribeEntitledImageTagsInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DescribeEntitledImageTagsInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.RegistryAlias == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RegistryAlias"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpDescribeImageScanFindingsInput(v *DescribeImageScanFindingsInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DescribeImageScanFindingsInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.ImageId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("ImageId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpDescribeImagesInput(v *DescribeImagesInput) error {
 	if v == nil {
 		return nil
@@ -563,6 +1073,75 @@ func validateOpDescribeImageTagsInput(v *DescribeImageTagsInput) error {
 		return nil
 	}
 	invalidParams := smithy.InvalidParamsError{Context: "DescribeImageTagsInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpDisassociateRepositoriesInput(v *DisassociateRepositoriesInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DisassociateRepositoriesInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if len(v.RepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryType"))
+	}
+	if v.AssociatedRepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AssociatedRepositoryName"))
+	}
+	if len(v.AssociatedRepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("AssociatedRepositoryType"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetDownloadUrlForPublisherReportInput(v *GetDownloadUrlForPublisherReportInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetDownloadUrlForPublisherReportInput"}
+	if v.ReportId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("ReportId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetPremiumRepositoryCatalogDataInput(v *GetPremiumRepositoryCatalogDataInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetPremiumRepositoryCatalogDataInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetPremiumRepositoryPolicyInput(v *GetPremiumRepositoryPolicyInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetPremiumRepositoryPolicyInput"}
 	if v.RepositoryName == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
 	}
@@ -651,6 +1230,42 @@ func validateOpPutImageInput(v *PutImageInput) error {
 	}
 }
 
+func validateOpPutPremiumRepositoryCatalogDataInput(v *PutPremiumRepositoryCatalogDataInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "PutPremiumRepositoryCatalogDataInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.CatalogData == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("CatalogData"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpPutPremiumRepositoryProductsInput(v *PutPremiumRepositoryProductsInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "PutPremiumRepositoryProductsInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.MarketplaceProducts == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("MarketplaceProducts"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpPutRepositoryCatalogDataInput(v *PutRepositoryCatalogDataInput) error {
 	if v == nil {
 		return nil
@@ -669,6 +1284,48 @@ func validateOpPutRepositoryCatalogDataInput(v *PutRepositoryCatalogDataInput) e
 	}
 }
 
+func validateOpSetImageStatusInput(v *SetImageStatusInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "SetImageStatusInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if len(v.RepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryType"))
+	}
+	if v.ImageId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("ImageId"))
+	}
+	if len(v.Status) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Status"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpSetPremiumRepositoryPolicyInput(v *SetPremiumRepositoryPolicyInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "SetPremiumRepositoryPolicyInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if v.PolicyText == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("PolicyText"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpSetRepositoryPolicyInput(v *SetRepositoryPolicyInput) error {
 	if v == nil {
 		return nil
@@ -679,6 +1336,27 @@ func validateOpSetRepositoryPolicyInput(v *SetRepositoryPolicyInput) error {
 	}
 	if v.PolicyText == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("PolicyText"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpSetRepositoryStateInput(v *SetRepositoryStateInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "SetRepositoryStateInput"}
+	if v.RepositoryName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryName"))
+	}
+	if len(v.RepositoryType) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("RepositoryType"))
+	}
+	if len(v.State) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("State"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams

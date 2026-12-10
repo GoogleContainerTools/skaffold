@@ -3,9 +3,56 @@
 package types
 
 import (
+	"github.com/aws/aws-sdk-go-v2/service/ecrpublic/schemas"
+	smithy "github.com/aws/smithy-go"
 	smithydocument "github.com/aws/smithy-go/document"
 	"time"
 )
+
+// An object that identifies a repository that's associated with another
+// repository.
+type AssociatedRepository struct {
+
+	// The name of the associated repository.
+	RepositoryName *string
+
+	// The type of the associated repository.
+	RepositoryType RepositoryType
+
+	noSmithyDocumentSerde
+}
+
+func (v *AssociatedRepository) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AssociatedRepository)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AssociatedRepository) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.AssociatedRepository_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryType != "" {
+		s.WriteString(schemas.AssociatedRepository_repositoryType, string(v.RepositoryType))
+	}
+}
+func (v *AssociatedRepository) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AssociatedRepository, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AssociatedRepository_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.AssociatedRepository_repositoryName, v.RepositoryName)
+		case schemas.AssociatedRepository_repositoryType:
+			var ev string
+			if err := d.ReadString(schemas.AssociatedRepository_repositoryType, &ev); err != nil {
+				return err
+			}
+			v.RepositoryType = RepositoryType(ev)
+			return nil
+		}
+		return nil
+	})
+}
 
 // An authorization token data object that corresponds to a public registry.
 type AuthorizationData struct {
@@ -20,6 +67,560 @@ type AuthorizationData struct {
 	ExpiresAt *time.Time
 
 	noSmithyDocumentSerde
+}
+
+func (v *AuthorizationData) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AuthorizationData)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AuthorizationData) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AuthorizationToken != nil {
+		s.WriteString(schemas.AuthorizationData_authorizationToken, *v.AuthorizationToken)
+	}
+	if v.ExpiresAt != nil {
+		s.WriteTime(schemas.AuthorizationData_expiresAt, *v.ExpiresAt)
+	}
+}
+func (v *AuthorizationData) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AuthorizationData, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AuthorizationData_authorizationToken:
+			v.AuthorizationToken = new(string)
+			return d.ReadString(schemas.AuthorizationData_authorizationToken, v.AuthorizationToken)
+		case schemas.AuthorizationData_expiresAt:
+			v.ExpiresAt = new(time.Time)
+			return d.ReadTime(schemas.AuthorizationData_expiresAt, v.ExpiresAt)
+		}
+		return nil
+	})
+}
+
+// An object that contains details about the container image involved in a finding.
+type ContainerImageDetails struct {
+
+	// The architecture of the image.
+	Architecture *string
+
+	// The image author.
+	Author *string
+
+	// The digest of the image.
+	ImageHash *string
+
+	// The image tags that are associated with the image.
+	ImageTags []string
+
+	// The platform of the image.
+	Platform *string
+
+	// The date and time the image was pushed.
+	PushedAt *time.Time
+
+	// The registry that the image is in.
+	Registry *string
+
+	// The name of the repository that the image is in.
+	RepositoryName *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *ContainerImageDetails) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ContainerImageDetails)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ContainerImageDetails) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Architecture != nil {
+		s.WriteString(schemas.ContainerImageDetails_architecture, *v.Architecture)
+	}
+	if v.Author != nil {
+		s.WriteString(schemas.ContainerImageDetails_author, *v.Author)
+	}
+	if v.ImageHash != nil {
+		s.WriteString(schemas.ContainerImageDetails_imageHash, *v.ImageHash)
+	}
+	if v.ImageTags != nil {
+		serializeImageTagsList(s, schemas.ContainerImageDetails_imageTags, v.ImageTags)
+	}
+	if v.Platform != nil {
+		s.WriteString(schemas.ContainerImageDetails_platform, *v.Platform)
+	}
+	if v.PushedAt != nil {
+		s.WriteTime(schemas.ContainerImageDetails_pushedAt, *v.PushedAt)
+	}
+	if v.Registry != nil {
+		s.WriteString(schemas.ContainerImageDetails_registry, *v.Registry)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.ContainerImageDetails_repositoryName, *v.RepositoryName)
+	}
+}
+func (v *ContainerImageDetails) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ContainerImageDetails, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ContainerImageDetails_architecture:
+			v.Architecture = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_architecture, v.Architecture)
+		case schemas.ContainerImageDetails_author:
+			v.Author = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_author, v.Author)
+		case schemas.ContainerImageDetails_imageHash:
+			v.ImageHash = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_imageHash, v.ImageHash)
+		case schemas.ContainerImageDetails_imageTags:
+			return deserializeImageTagsList(d, schemas.ContainerImageDetails_imageTags, &v.ImageTags)
+		case schemas.ContainerImageDetails_platform:
+			v.Platform = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_platform, v.Platform)
+		case schemas.ContainerImageDetails_pushedAt:
+			v.PushedAt = new(time.Time)
+			return d.ReadTime(schemas.ContainerImageDetails_pushedAt, v.PushedAt)
+		case schemas.ContainerImageDetails_registry:
+			v.Registry = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_registry, v.Registry)
+		case schemas.ContainerImageDetails_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.ContainerImageDetails_repositoryName, v.RepositoryName)
+		}
+		return nil
+	})
+}
+
+// Contains a CVSS score for a finding, including the base score, scoring vector,
+// CVSS version, and the source of the score.
+type CvssScore struct {
+
+	// The base CVSS score that's used for the finding.
+	BaseScore float64
+
+	// The vector string of the CVSS score.
+	ScoringVector *string
+
+	// The source of the CVSS score.
+	Source *string
+
+	// The version of CVSS that's used for the score.
+	Version *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *CvssScore) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CvssScore)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CvssScore) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BaseScore != 0 {
+		s.WriteFloat64(schemas.CvssScore_baseScore, v.BaseScore)
+	}
+	if v.ScoringVector != nil {
+		s.WriteString(schemas.CvssScore_scoringVector, *v.ScoringVector)
+	}
+	if v.Source != nil {
+		s.WriteString(schemas.CvssScore_source, *v.Source)
+	}
+	if v.Version != nil {
+		s.WriteString(schemas.CvssScore_version, *v.Version)
+	}
+}
+func (v *CvssScore) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CvssScore, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CvssScore_baseScore:
+			return d.ReadFloat64(schemas.CvssScore_baseScore, &v.BaseScore)
+		case schemas.CvssScore_scoringVector:
+			v.ScoringVector = new(string)
+			return d.ReadString(schemas.CvssScore_scoringVector, v.ScoringVector)
+		case schemas.CvssScore_source:
+			v.Source = new(string)
+			return d.ReadString(schemas.CvssScore_source, v.Source)
+		case schemas.CvssScore_version:
+			v.Version = new(string)
+			return d.ReadString(schemas.CvssScore_version, v.Version)
+		}
+		return nil
+	})
+}
+
+// Details about an adjustment that Amazon Inspector made to the CVSS score of a
+// finding.
+type CvssScoreAdjustment struct {
+
+	// The metric that was used to adjust the CVSS score.
+	Metric *string
+
+	// The reason that the CVSS score was adjusted.
+	Reason *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *CvssScoreAdjustment) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CvssScoreAdjustment)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CvssScoreAdjustment) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Metric != nil {
+		s.WriteString(schemas.CvssScoreAdjustment_metric, *v.Metric)
+	}
+	if v.Reason != nil {
+		s.WriteString(schemas.CvssScoreAdjustment_reason, *v.Reason)
+	}
+}
+func (v *CvssScoreAdjustment) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CvssScoreAdjustment, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CvssScoreAdjustment_metric:
+			v.Metric = new(string)
+			return d.ReadString(schemas.CvssScoreAdjustment_metric, v.Metric)
+		case schemas.CvssScoreAdjustment_reason:
+			v.Reason = new(string)
+			return d.ReadString(schemas.CvssScoreAdjustment_reason, v.Reason)
+		}
+		return nil
+	})
+}
+
+// Contains the CVSS score that Amazon Inspector used for a finding, including its
+// scoring vector, version, source, and any adjustments.
+type CvssScoreDetails struct {
+
+	// An object that contains details about the adjustments to the CVSS score.
+	Adjustments []CvssScoreAdjustment
+
+	// The CVSS score.
+	Score float64
+
+	// The source of the CVSS data.
+	ScoreSource *string
+
+	// The vector for the CVSS score.
+	ScoringVector *string
+
+	// The CVSS version that's used in scoring.
+	Version *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *CvssScoreDetails) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CvssScoreDetails)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CvssScoreDetails) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Adjustments != nil {
+		serializeCvssScoreAdjustmentList(s, schemas.CvssScoreDetails_adjustments, v.Adjustments)
+	}
+	if v.Score != 0 {
+		s.WriteFloat64(schemas.CvssScoreDetails_score, v.Score)
+	}
+	if v.ScoreSource != nil {
+		s.WriteString(schemas.CvssScoreDetails_scoreSource, *v.ScoreSource)
+	}
+	if v.ScoringVector != nil {
+		s.WriteString(schemas.CvssScoreDetails_scoringVector, *v.ScoringVector)
+	}
+	if v.Version != nil {
+		s.WriteString(schemas.CvssScoreDetails_version, *v.Version)
+	}
+}
+func (v *CvssScoreDetails) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CvssScoreDetails, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CvssScoreDetails_adjustments:
+			return deserializeCvssScoreAdjustmentList(d, schemas.CvssScoreDetails_adjustments, &v.Adjustments)
+		case schemas.CvssScoreDetails_score:
+			return d.ReadFloat64(schemas.CvssScoreDetails_score, &v.Score)
+		case schemas.CvssScoreDetails_scoreSource:
+			v.ScoreSource = new(string)
+			return d.ReadString(schemas.CvssScoreDetails_scoreSource, v.ScoreSource)
+		case schemas.CvssScoreDetails_scoringVector:
+			v.ScoringVector = new(string)
+			return d.ReadString(schemas.CvssScoreDetails_scoringVector, v.ScoringVector)
+		case schemas.CvssScoreDetails_version:
+			v.Version = new(string)
+			return d.ReadString(schemas.CvssScoreDetails_version, v.Version)
+		}
+		return nil
+	})
+}
+
+// An object that describes an image in a premium repository that you're entitled
+// to. It's returned by a DescribeEntitledImages operation.
+type EntitledImageDetail struct {
+
+	// The artifact media type of the image.
+	ArtifactMediaType *string
+
+	// The sha256 digest of the image manifest.
+	ImageDigest *string
+
+	// The media type of the image manifest.
+	ImageManifestMediaType *string
+
+	// The date and time that the image was pushed to the repository.
+	ImagePushedAt *time.Time
+
+	// The size, in bytes, of the image in the repository. If the image is a manifest
+	// list, this is the max size of all manifests in the list.
+	ImageSizeInBytes *int64
+
+	// The status of the image. Valid values:
+	//
+	//   - ACTIVE : The image isn't scheduled for deletion.
+	//
+	//   - DEPRECATED : The image is scheduled for deletion. Entitled buyers can still
+	//   pull it until it's deleted.
+	ImageStatus ImageStatus
+
+	// The list of tags that's associated with this image.
+	ImageTags []string
+
+	// The name of the premium repository where this image belongs.
+	RepositoryName *string
+
+	// The date and time that the deprecated image is scheduled for deletion. This is
+	// the time of the SetImageStatus request plus the deprecation period. Amazon ECR
+	// deletes the image within 24 hours after this time. Amazon ECR returns this value
+	// only when the image status is DEPRECATED .
+	ScheduledDeletionAt *time.Time
+
+	noSmithyDocumentSerde
+}
+
+func (v *EntitledImageDetail) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EntitledImageDetail)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EntitledImageDetail) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ArtifactMediaType != nil {
+		s.WriteString(schemas.EntitledImageDetail_artifactMediaType, *v.ArtifactMediaType)
+	}
+	if v.ImageDigest != nil {
+		s.WriteString(schemas.EntitledImageDetail_imageDigest, *v.ImageDigest)
+	}
+	if v.ImageManifestMediaType != nil {
+		s.WriteString(schemas.EntitledImageDetail_imageManifestMediaType, *v.ImageManifestMediaType)
+	}
+	if v.ImagePushedAt != nil {
+		s.WriteTime(schemas.EntitledImageDetail_imagePushedAt, *v.ImagePushedAt)
+	}
+	if v.ImageSizeInBytes != nil {
+		s.WriteInt64(schemas.EntitledImageDetail_imageSizeInBytes, *v.ImageSizeInBytes)
+	}
+	if v.ImageStatus != "" {
+		s.WriteString(schemas.EntitledImageDetail_imageStatus, string(v.ImageStatus))
+	}
+	if v.ImageTags != nil {
+		serializeImageTagList(s, schemas.EntitledImageDetail_imageTags, v.ImageTags)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.EntitledImageDetail_repositoryName, *v.RepositoryName)
+	}
+	if v.ScheduledDeletionAt != nil {
+		s.WriteTime(schemas.EntitledImageDetail_scheduledDeletionAt, *v.ScheduledDeletionAt)
+	}
+}
+func (v *EntitledImageDetail) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EntitledImageDetail, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EntitledImageDetail_artifactMediaType:
+			v.ArtifactMediaType = new(string)
+			return d.ReadString(schemas.EntitledImageDetail_artifactMediaType, v.ArtifactMediaType)
+		case schemas.EntitledImageDetail_imageDigest:
+			v.ImageDigest = new(string)
+			return d.ReadString(schemas.EntitledImageDetail_imageDigest, v.ImageDigest)
+		case schemas.EntitledImageDetail_imageManifestMediaType:
+			v.ImageManifestMediaType = new(string)
+			return d.ReadString(schemas.EntitledImageDetail_imageManifestMediaType, v.ImageManifestMediaType)
+		case schemas.EntitledImageDetail_imagePushedAt:
+			v.ImagePushedAt = new(time.Time)
+			return d.ReadTime(schemas.EntitledImageDetail_imagePushedAt, v.ImagePushedAt)
+		case schemas.EntitledImageDetail_imageSizeInBytes:
+			v.ImageSizeInBytes = new(int64)
+			return d.ReadInt64(schemas.EntitledImageDetail_imageSizeInBytes, v.ImageSizeInBytes)
+		case schemas.EntitledImageDetail_imageStatus:
+			var ev string
+			if err := d.ReadString(schemas.EntitledImageDetail_imageStatus, &ev); err != nil {
+				return err
+			}
+			v.ImageStatus = ImageStatus(ev)
+			return nil
+		case schemas.EntitledImageDetail_imageTags:
+			return deserializeImageTagList(d, schemas.EntitledImageDetail_imageTags, &v.ImageTags)
+		case schemas.EntitledImageDetail_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.EntitledImageDetail_repositoryName, v.RepositoryName)
+		case schemas.EntitledImageDetail_scheduledDeletionAt:
+			v.ScheduledDeletionAt = new(time.Time)
+			return d.ReadTime(schemas.EntitledImageDetail_scheduledDeletionAt, v.ScheduledDeletionAt)
+		}
+		return nil
+	})
+}
+
+// An object that represents the image tag details for an image in a premium
+// repository that you're entitled to.
+type EntitledImageTagDetail struct {
+
+	// The time stamp that indicates when the image tag was created.
+	CreatedAt *time.Time
+
+	// An object that describes the details of the image.
+	ImageDetail *ReferencedImageDetail
+
+	// The tag that's associated with the image.
+	ImageTag *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *EntitledImageTagDetail) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EntitledImageTagDetail)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EntitledImageTagDetail) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CreatedAt != nil {
+		s.WriteTime(schemas.EntitledImageTagDetail_createdAt, *v.CreatedAt)
+	}
+	if v.ImageDetail != nil {
+		s.WriteStruct(schemas.EntitledImageTagDetail_imageDetail)
+		v.ImageDetail.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ImageTag != nil {
+		s.WriteString(schemas.EntitledImageTagDetail_imageTag, *v.ImageTag)
+	}
+}
+func (v *EntitledImageTagDetail) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EntitledImageTagDetail, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EntitledImageTagDetail_createdAt:
+			v.CreatedAt = new(time.Time)
+			return d.ReadTime(schemas.EntitledImageTagDetail_createdAt, v.CreatedAt)
+		case schemas.EntitledImageTagDetail_imageDetail:
+			v.ImageDetail = &ReferencedImageDetail{}
+			return v.ImageDetail.Deserialize(d)
+		case schemas.EntitledImageTagDetail_imageTag:
+			v.ImageTag = new(string)
+			return d.ReadString(schemas.EntitledImageTagDetail_imageTag, v.ImageTag)
+		}
+		return nil
+	})
+}
+
+// An object that describes a premium repository that you're entitled to through
+// an Amazon Web Services Marketplace purchase.
+type EntitledRepository struct {
+
+	// The ID of the Amazon Web Services Marketplace product that gives you access to
+	// the premium repository.
+	EntitledViaProductId *string
+
+	// The registry alias of the publisher that owns the premium repository.
+	RegistryAlias *string
+
+	// The display name of the publisher's registry. This value can be empty.
+	RegistryDisplayName *string
+
+	// The ARN of the premium repository. This ARN doesn't contain an account ID. It
+	// has the format
+	// arn:aws:ecr-public:::entitled-repository/registry-alias/repository-name .
+	RepositoryArn *string
+
+	// The name of the premium repository.
+	RepositoryName *string
+
+	// The URI of the premium repository. Use this URI to pull images from the
+	// repository.
+	RepositoryUri *string
+
+	// The state of the premium repository. Valid values:
+	//
+	//   - AVAILABLE : The repository is shown in the Amazon ECR Public Gallery, and
+	//   you can pull from it.
+	//
+	//   - HIDDEN : The repository isn't shown in the Amazon ECR Public Gallery, but
+	//   because you have an active entitlement, you can still pull from it.
+	State RepositoryState
+
+	noSmithyDocumentSerde
+}
+
+func (v *EntitledRepository) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EntitledRepository)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EntitledRepository) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.EntitledViaProductId != nil {
+		s.WriteString(schemas.EntitledRepository_entitledViaProductId, *v.EntitledViaProductId)
+	}
+	if v.RegistryAlias != nil {
+		s.WriteString(schemas.EntitledRepository_registryAlias, *v.RegistryAlias)
+	}
+	if v.RegistryDisplayName != nil {
+		s.WriteString(schemas.EntitledRepository_registryDisplayName, *v.RegistryDisplayName)
+	}
+	if v.RepositoryArn != nil {
+		s.WriteString(schemas.EntitledRepository_repositoryArn, *v.RepositoryArn)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.EntitledRepository_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryUri != nil {
+		s.WriteString(schemas.EntitledRepository_repositoryUri, *v.RepositoryUri)
+	}
+	if v.State != "" {
+		s.WriteString(schemas.EntitledRepository_state, string(v.State))
+	}
+}
+func (v *EntitledRepository) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EntitledRepository, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EntitledRepository_entitledViaProductId:
+			v.EntitledViaProductId = new(string)
+			return d.ReadString(schemas.EntitledRepository_entitledViaProductId, v.EntitledViaProductId)
+		case schemas.EntitledRepository_registryAlias:
+			v.RegistryAlias = new(string)
+			return d.ReadString(schemas.EntitledRepository_registryAlias, v.RegistryAlias)
+		case schemas.EntitledRepository_registryDisplayName:
+			v.RegistryDisplayName = new(string)
+			return d.ReadString(schemas.EntitledRepository_registryDisplayName, v.RegistryDisplayName)
+		case schemas.EntitledRepository_repositoryArn:
+			v.RepositoryArn = new(string)
+			return d.ReadString(schemas.EntitledRepository_repositoryArn, v.RepositoryArn)
+		case schemas.EntitledRepository_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.EntitledRepository_repositoryName, v.RepositoryName)
+		case schemas.EntitledRepository_repositoryUri:
+			v.RepositoryUri = new(string)
+			return d.ReadString(schemas.EntitledRepository_repositoryUri, v.RepositoryUri)
+		case schemas.EntitledRepository_state:
+			var ev string
+			if err := d.ReadString(schemas.EntitledRepository_state, &ev); err != nil {
+				return err
+			}
+			v.State = RepositoryState(ev)
+			return nil
+		}
+		return nil
+	})
 }
 
 // An object that represents an Amazon ECR image.
@@ -41,7 +642,77 @@ type Image struct {
 	// The name of the repository that's associated with the image.
 	RepositoryName *string
 
+	// The type of the repository.
+	RepositoryType RepositoryType
+
+	// The digest of the manifest that this image refers to as its subject.
+	SubjectManifestDigest *string
+
 	noSmithyDocumentSerde
+}
+
+func (v *Image) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Image)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Image) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ImageId != nil {
+		s.WriteStruct(schemas.Image_imageId)
+		v.ImageId.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ImageManifest != nil {
+		s.WriteString(schemas.Image_imageManifest, *v.ImageManifest)
+	}
+	if v.ImageManifestMediaType != nil {
+		s.WriteString(schemas.Image_imageManifestMediaType, *v.ImageManifestMediaType)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.Image_registryId, *v.RegistryId)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.Image_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryType != "" {
+		s.WriteString(schemas.Image_repositoryType, string(v.RepositoryType))
+	}
+	if v.SubjectManifestDigest != nil {
+		s.WriteString(schemas.Image_subjectManifestDigest, *v.SubjectManifestDigest)
+	}
+}
+func (v *Image) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Image, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Image_imageId:
+			v.ImageId = &ImageIdentifier{}
+			return v.ImageId.Deserialize(d)
+		case schemas.Image_imageManifest:
+			v.ImageManifest = new(string)
+			return d.ReadString(schemas.Image_imageManifest, v.ImageManifest)
+		case schemas.Image_imageManifestMediaType:
+			v.ImageManifestMediaType = new(string)
+			return d.ReadString(schemas.Image_imageManifestMediaType, v.ImageManifestMediaType)
+		case schemas.Image_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.Image_registryId, v.RegistryId)
+		case schemas.Image_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.Image_repositoryName, v.RepositoryName)
+		case schemas.Image_repositoryType:
+			var ev string
+			if err := d.ReadString(schemas.Image_repositoryType, &ev); err != nil {
+				return err
+			}
+			v.RepositoryType = RepositoryType(ev)
+			return nil
+		case schemas.Image_subjectManifestDigest:
+			v.SubjectManifestDigest = new(string)
+			return d.ReadString(schemas.Image_subjectManifestDigest, v.SubjectManifestDigest)
+		}
+		return nil
+	})
 }
 
 // An object that describes an image that's returned by a DescribeImages operation.
@@ -68,8 +739,16 @@ type ImageDetail struct {
 	// Beginning with Docker version 1.9, the Docker client compresses image layers
 	// before pushing them to a V2 Docker registry. The output of the docker images
 	// command shows the uncompressed image size, so it might return a larger image
-	// size than the image sizes that are returned by DescribeImages.
+	// size than the image sizes that are returned by DescribeImages .
 	ImageSizeInBytes *int64
+
+	// The status of the image. Valid values:
+	//
+	//   - ACTIVE : The image isn't scheduled for deletion.
+	//
+	//   - DEPRECATED : The image is scheduled for deletion. Entitled buyers can still
+	//   pull it until it's deleted.
+	ImageStatus ImageStatus
 
 	// The list of tags that's associated with this image.
 	ImageTags []string
@@ -81,7 +760,114 @@ type ImageDetail struct {
 	// The name of the repository where this image belongs.
 	RepositoryName *string
 
+	// The type of the repository.
+	RepositoryType RepositoryType
+
+	// The date and time that the deprecated image is scheduled for deletion. This is
+	// the time of the SetImageStatus request plus the deprecation period. Amazon ECR
+	// deletes the image within 24 hours after this time. Amazon ECR returns this value
+	// only when the image status is DEPRECATED .
+	ScheduledDeletionAt *time.Time
+
+	// The digest of the manifest that this image refers to as its subject.
+	SubjectManifestDigest *string
+
 	noSmithyDocumentSerde
+}
+
+func (v *ImageDetail) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageDetail)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageDetail) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ArtifactMediaType != nil {
+		s.WriteString(schemas.ImageDetail_artifactMediaType, *v.ArtifactMediaType)
+	}
+	if v.ImageDigest != nil {
+		s.WriteString(schemas.ImageDetail_imageDigest, *v.ImageDigest)
+	}
+	if v.ImageManifestMediaType != nil {
+		s.WriteString(schemas.ImageDetail_imageManifestMediaType, *v.ImageManifestMediaType)
+	}
+	if v.ImagePushedAt != nil {
+		s.WriteTime(schemas.ImageDetail_imagePushedAt, *v.ImagePushedAt)
+	}
+	if v.ImageSizeInBytes != nil {
+		s.WriteInt64(schemas.ImageDetail_imageSizeInBytes, *v.ImageSizeInBytes)
+	}
+	if v.ImageStatus != "" {
+		s.WriteString(schemas.ImageDetail_imageStatus, string(v.ImageStatus))
+	}
+	if v.ImageTags != nil {
+		serializeImageTagList(s, schemas.ImageDetail_imageTags, v.ImageTags)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.ImageDetail_registryId, *v.RegistryId)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.ImageDetail_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryType != "" {
+		s.WriteString(schemas.ImageDetail_repositoryType, string(v.RepositoryType))
+	}
+	if v.ScheduledDeletionAt != nil {
+		s.WriteTime(schemas.ImageDetail_scheduledDeletionAt, *v.ScheduledDeletionAt)
+	}
+	if v.SubjectManifestDigest != nil {
+		s.WriteString(schemas.ImageDetail_subjectManifestDigest, *v.SubjectManifestDigest)
+	}
+}
+func (v *ImageDetail) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageDetail, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageDetail_artifactMediaType:
+			v.ArtifactMediaType = new(string)
+			return d.ReadString(schemas.ImageDetail_artifactMediaType, v.ArtifactMediaType)
+		case schemas.ImageDetail_imageDigest:
+			v.ImageDigest = new(string)
+			return d.ReadString(schemas.ImageDetail_imageDigest, v.ImageDigest)
+		case schemas.ImageDetail_imageManifestMediaType:
+			v.ImageManifestMediaType = new(string)
+			return d.ReadString(schemas.ImageDetail_imageManifestMediaType, v.ImageManifestMediaType)
+		case schemas.ImageDetail_imagePushedAt:
+			v.ImagePushedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageDetail_imagePushedAt, v.ImagePushedAt)
+		case schemas.ImageDetail_imageSizeInBytes:
+			v.ImageSizeInBytes = new(int64)
+			return d.ReadInt64(schemas.ImageDetail_imageSizeInBytes, v.ImageSizeInBytes)
+		case schemas.ImageDetail_imageStatus:
+			var ev string
+			if err := d.ReadString(schemas.ImageDetail_imageStatus, &ev); err != nil {
+				return err
+			}
+			v.ImageStatus = ImageStatus(ev)
+			return nil
+		case schemas.ImageDetail_imageTags:
+			return deserializeImageTagList(d, schemas.ImageDetail_imageTags, &v.ImageTags)
+		case schemas.ImageDetail_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.ImageDetail_registryId, v.RegistryId)
+		case schemas.ImageDetail_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.ImageDetail_repositoryName, v.RepositoryName)
+		case schemas.ImageDetail_repositoryType:
+			var ev string
+			if err := d.ReadString(schemas.ImageDetail_repositoryType, &ev); err != nil {
+				return err
+			}
+			v.RepositoryType = RepositoryType(ev)
+			return nil
+		case schemas.ImageDetail_scheduledDeletionAt:
+			v.ScheduledDeletionAt = new(time.Time)
+			return d.ReadTime(schemas.ImageDetail_scheduledDeletionAt, v.ScheduledDeletionAt)
+		case schemas.ImageDetail_subjectManifestDigest:
+			v.SubjectManifestDigest = new(string)
+			return d.ReadString(schemas.ImageDetail_subjectManifestDigest, v.SubjectManifestDigest)
+		}
+		return nil
+	})
 }
 
 // An object that represents an Amazon ECR image failure.
@@ -99,6 +885,46 @@ type ImageFailure struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ImageFailure) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageFailure)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageFailure) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FailureCode != "" {
+		s.WriteString(schemas.ImageFailure_failureCode, string(v.FailureCode))
+	}
+	if v.FailureReason != nil {
+		s.WriteString(schemas.ImageFailure_failureReason, *v.FailureReason)
+	}
+	if v.ImageId != nil {
+		s.WriteStruct(schemas.ImageFailure_imageId)
+		v.ImageId.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *ImageFailure) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageFailure, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageFailure_failureCode:
+			var ev string
+			if err := d.ReadString(schemas.ImageFailure_failureCode, &ev); err != nil {
+				return err
+			}
+			v.FailureCode = ImageFailureCode(ev)
+			return nil
+		case schemas.ImageFailure_failureReason:
+			v.FailureReason = new(string)
+			return d.ReadString(schemas.ImageFailure_failureReason, v.FailureReason)
+		case schemas.ImageFailure_imageId:
+			v.ImageId = &ImageIdentifier{}
+			return v.ImageId.Deserialize(d)
+		}
+		return nil
+	})
+}
+
 // An object with identifying information for an Amazon ECR image.
 type ImageIdentifier struct {
 
@@ -109,6 +935,336 @@ type ImageIdentifier struct {
 	ImageTag *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *ImageIdentifier) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageIdentifier)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageIdentifier) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ImageDigest != nil {
+		s.WriteString(schemas.ImageIdentifier_imageDigest, *v.ImageDigest)
+	}
+	if v.ImageTag != nil {
+		s.WriteString(schemas.ImageIdentifier_imageTag, *v.ImageTag)
+	}
+}
+func (v *ImageIdentifier) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageIdentifier, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageIdentifier_imageDigest:
+			v.ImageDigest = new(string)
+			return d.ReadString(schemas.ImageIdentifier_imageDigest, v.ImageDigest)
+		case schemas.ImageIdentifier_imageTag:
+			v.ImageTag = new(string)
+			return d.ReadString(schemas.ImageIdentifier_imageTag, v.ImageTag)
+		}
+		return nil
+	})
+}
+
+// Contains the details of one vulnerability found in an image, including its
+// severity, score, affected packages, and remediation.
+type ImageScanFinding struct {
+
+	// The Amazon Web Services account ID that's associated with the image.
+	AwsAccountId *string
+
+	// The description of the finding.
+	Description *string
+
+	// If a finding discovered in your environment has an exploit available. This
+	// value can be YES or NO .
+	ExploitAvailable *string
+
+	// The ID of the finding.
+	FindingId *string
+
+	// The date and time that the finding was first observed.
+	FirstObservedAt *time.Time
+
+	// Details on whether a fix is available through a version update. This value can
+	// be YES , NO , or PARTIAL . A PARTIAL fix means that some, but not all, of the
+	// packages identified in the finding have fixes available through updated
+	// versions.
+	FixAvailable *string
+
+	// The date and time that the finding was last observed.
+	LastObservedAt *time.Time
+
+	// An object that contains the details of a package vulnerability finding.
+	PackageVulnerabilityDetails *PackageVulnerabilityDetails
+
+	// An object that contains the details about how to remediate a finding.
+	Remediation *Remediation
+
+	// Contains information about the resources involved in a finding.
+	Resources []Resource
+
+	// The Amazon Inspector score that's assigned to the finding.
+	Score float64
+
+	// An object that contains the details of the Amazon Inspector score.
+	ScoreDetails *ScoreDetails
+
+	// The severity of the finding.
+	Severity *string
+
+	// The status of the finding.
+	Status *string
+
+	// The title of the finding.
+	Title *string
+
+	// The type of the finding.
+	Type *string
+
+	// The date and time the finding was last updated.
+	UpdatedAt *time.Time
+
+	noSmithyDocumentSerde
+}
+
+func (v *ImageScanFinding) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageScanFinding)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageScanFinding) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AwsAccountId != nil {
+		s.WriteString(schemas.ImageScanFinding_awsAccountId, *v.AwsAccountId)
+	}
+	if v.Description != nil {
+		s.WriteString(schemas.ImageScanFinding_description, *v.Description)
+	}
+	if v.ExploitAvailable != nil {
+		s.WriteString(schemas.ImageScanFinding_exploitAvailable, *v.ExploitAvailable)
+	}
+	if v.FindingId != nil {
+		s.WriteString(schemas.ImageScanFinding_findingId, *v.FindingId)
+	}
+	if v.FirstObservedAt != nil {
+		s.WriteTime(schemas.ImageScanFinding_firstObservedAt, *v.FirstObservedAt)
+	}
+	if v.FixAvailable != nil {
+		s.WriteString(schemas.ImageScanFinding_fixAvailable, *v.FixAvailable)
+	}
+	if v.LastObservedAt != nil {
+		s.WriteTime(schemas.ImageScanFinding_lastObservedAt, *v.LastObservedAt)
+	}
+	if v.PackageVulnerabilityDetails != nil {
+		s.WriteStruct(schemas.ImageScanFinding_packageVulnerabilityDetails)
+		v.PackageVulnerabilityDetails.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Remediation != nil {
+		s.WriteStruct(schemas.ImageScanFinding_remediation)
+		v.Remediation.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Resources != nil {
+		serializeResourceList(s, schemas.ImageScanFinding_resources, v.Resources)
+	}
+	if v.Score != 0 {
+		s.WriteFloat64(schemas.ImageScanFinding_score, v.Score)
+	}
+	if v.ScoreDetails != nil {
+		s.WriteStruct(schemas.ImageScanFinding_scoreDetails)
+		v.ScoreDetails.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Severity != nil {
+		s.WriteString(schemas.ImageScanFinding_severity, *v.Severity)
+	}
+	if v.Status != nil {
+		s.WriteString(schemas.ImageScanFinding_status, *v.Status)
+	}
+	if v.Title != nil {
+		s.WriteString(schemas.ImageScanFinding_title, *v.Title)
+	}
+	if v.Type != nil {
+		s.WriteString(schemas.ImageScanFinding_type, *v.Type)
+	}
+	if v.UpdatedAt != nil {
+		s.WriteTime(schemas.ImageScanFinding_updatedAt, *v.UpdatedAt)
+	}
+}
+func (v *ImageScanFinding) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageScanFinding, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageScanFinding_awsAccountId:
+			v.AwsAccountId = new(string)
+			return d.ReadString(schemas.ImageScanFinding_awsAccountId, v.AwsAccountId)
+		case schemas.ImageScanFinding_description:
+			v.Description = new(string)
+			return d.ReadString(schemas.ImageScanFinding_description, v.Description)
+		case schemas.ImageScanFinding_exploitAvailable:
+			v.ExploitAvailable = new(string)
+			return d.ReadString(schemas.ImageScanFinding_exploitAvailable, v.ExploitAvailable)
+		case schemas.ImageScanFinding_findingId:
+			v.FindingId = new(string)
+			return d.ReadString(schemas.ImageScanFinding_findingId, v.FindingId)
+		case schemas.ImageScanFinding_firstObservedAt:
+			v.FirstObservedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageScanFinding_firstObservedAt, v.FirstObservedAt)
+		case schemas.ImageScanFinding_fixAvailable:
+			v.FixAvailable = new(string)
+			return d.ReadString(schemas.ImageScanFinding_fixAvailable, v.FixAvailable)
+		case schemas.ImageScanFinding_lastObservedAt:
+			v.LastObservedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageScanFinding_lastObservedAt, v.LastObservedAt)
+		case schemas.ImageScanFinding_packageVulnerabilityDetails:
+			v.PackageVulnerabilityDetails = &PackageVulnerabilityDetails{}
+			return v.PackageVulnerabilityDetails.Deserialize(d)
+		case schemas.ImageScanFinding_remediation:
+			v.Remediation = &Remediation{}
+			return v.Remediation.Deserialize(d)
+		case schemas.ImageScanFinding_resources:
+			return deserializeResourceList(d, schemas.ImageScanFinding_resources, &v.Resources)
+		case schemas.ImageScanFinding_score:
+			return d.ReadFloat64(schemas.ImageScanFinding_score, &v.Score)
+		case schemas.ImageScanFinding_scoreDetails:
+			v.ScoreDetails = &ScoreDetails{}
+			return v.ScoreDetails.Deserialize(d)
+		case schemas.ImageScanFinding_severity:
+			v.Severity = new(string)
+			return d.ReadString(schemas.ImageScanFinding_severity, v.Severity)
+		case schemas.ImageScanFinding_status:
+			v.Status = new(string)
+			return d.ReadString(schemas.ImageScanFinding_status, v.Status)
+		case schemas.ImageScanFinding_title:
+			v.Title = new(string)
+			return d.ReadString(schemas.ImageScanFinding_title, v.Title)
+		case schemas.ImageScanFinding_type:
+			v.Type = new(string)
+			return d.ReadString(schemas.ImageScanFinding_type, v.Type)
+		case schemas.ImageScanFinding_updatedAt:
+			v.UpdatedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageScanFinding_updatedAt, v.UpdatedAt)
+		}
+		return nil
+	})
+}
+
+// Contains the results of an image scan, including the findings, the counts of
+// findings by severity, and when the scan completed.
+type ImageScanFindings struct {
+
+	// The image vulnerability counts, sorted by severity.
+	FindingSeverityCounts map[string]int32
+
+	// The findings from the image scan.
+	Findings []ImageScanFinding
+
+	// The time when the last image scan was completed.
+	ImageScanCompletedAt *time.Time
+
+	// The time when the vulnerability data was last scanned.
+	VulnerabilitySourceUpdatedAt *time.Time
+
+	noSmithyDocumentSerde
+}
+
+func (v *ImageScanFindings) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageScanFindings)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageScanFindings) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FindingSeverityCounts != nil {
+		serializeFindingSeverityCounts(s, schemas.ImageScanFindings_findingSeverityCounts, v.FindingSeverityCounts)
+	}
+	if v.Findings != nil {
+		serializeImageScanFindingList(s, schemas.ImageScanFindings_findings, v.Findings)
+	}
+	if v.ImageScanCompletedAt != nil {
+		s.WriteTime(schemas.ImageScanFindings_imageScanCompletedAt, *v.ImageScanCompletedAt)
+	}
+	if v.VulnerabilitySourceUpdatedAt != nil {
+		s.WriteTime(schemas.ImageScanFindings_vulnerabilitySourceUpdatedAt, *v.VulnerabilitySourceUpdatedAt)
+	}
+}
+func (v *ImageScanFindings) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageScanFindings, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageScanFindings_findingSeverityCounts:
+			return deserializeFindingSeverityCounts(d, schemas.ImageScanFindings_findingSeverityCounts, &v.FindingSeverityCounts)
+		case schemas.ImageScanFindings_findings:
+			return deserializeImageScanFindingList(d, schemas.ImageScanFindings_findings, &v.Findings)
+		case schemas.ImageScanFindings_imageScanCompletedAt:
+			v.ImageScanCompletedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageScanFindings_imageScanCompletedAt, v.ImageScanCompletedAt)
+		case schemas.ImageScanFindings_vulnerabilitySourceUpdatedAt:
+			v.VulnerabilitySourceUpdatedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageScanFindings_vulnerabilitySourceUpdatedAt, v.VulnerabilitySourceUpdatedAt)
+		}
+		return nil
+	})
+}
+
+// Contains the current status of an image scan and a description of that status.
+type ImageScanStatus struct {
+
+	// The description of the image scan status.
+	Description *string
+
+	// The current state of the image scan. Valid values:
+	//
+	//   - ACTIVE : The scan is complete and the findings are available. Amazon ECR
+	//   keeps the findings up to date as new vulnerabilities are published.
+	//
+	//   - PENDING : The scan is in progress, and the findings aren't available yet.
+	//
+	//   - COMPLETE : The scan completed successfully.
+	//
+	//   - FAILED : The scan failed.
+	//
+	//   - UNSUPPORTED_IMAGE : The image can't be scanned because its media type,
+	//   operating system, or package manager isn't supported.
+	//
+	//   - FINDINGS_UNAVAILABLE : The findings aren't available for the image.
+	//
+	//   - SCAN_ELIGIBILITY_EXPIRED : The image is no longer eligible for scanning, so
+	//   its findings aren't updated.
+	Status ScanStatus
+
+	noSmithyDocumentSerde
+}
+
+func (v *ImageScanStatus) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageScanStatus)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageScanStatus) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Description != nil {
+		s.WriteString(schemas.ImageScanStatus_description, *v.Description)
+	}
+	if v.Status != "" {
+		s.WriteString(schemas.ImageScanStatus_status, string(v.Status))
+	}
+}
+func (v *ImageScanStatus) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageScanStatus, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageScanStatus_description:
+			v.Description = new(string)
+			return d.ReadString(schemas.ImageScanStatus_description, v.Description)
+		case schemas.ImageScanStatus_status:
+			var ev string
+			if err := d.ReadString(schemas.ImageScanStatus_status, &ev); err != nil {
+				return err
+			}
+			v.Status = ScanStatus(ev)
+			return nil
+		}
+		return nil
+	})
 }
 
 // An object that represents the image tag details for an image.
@@ -124,6 +1280,42 @@ type ImageTagDetail struct {
 	ImageTag *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *ImageTagDetail) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageTagDetail)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageTagDetail) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CreatedAt != nil {
+		s.WriteTime(schemas.ImageTagDetail_createdAt, *v.CreatedAt)
+	}
+	if v.ImageDetail != nil {
+		s.WriteStruct(schemas.ImageTagDetail_imageDetail)
+		v.ImageDetail.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ImageTag != nil {
+		s.WriteString(schemas.ImageTagDetail_imageTag, *v.ImageTag)
+	}
+}
+func (v *ImageTagDetail) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageTagDetail, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageTagDetail_createdAt:
+			v.CreatedAt = new(time.Time)
+			return d.ReadTime(schemas.ImageTagDetail_createdAt, v.CreatedAt)
+		case schemas.ImageTagDetail_imageDetail:
+			v.ImageDetail = &ReferencedImageDetail{}
+			return v.ImageDetail.Deserialize(d)
+		case schemas.ImageTagDetail_imageTag:
+			v.ImageTag = new(string)
+			return d.ReadString(schemas.ImageTagDetail_imageTag, v.ImageTag)
+		}
+		return nil
+	})
 }
 
 // An object that represents an Amazon ECR image layer.
@@ -146,6 +1338,50 @@ type Layer struct {
 	noSmithyDocumentSerde
 }
 
+func (v *Layer) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Layer)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Layer) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.LayerAvailability != "" {
+		s.WriteString(schemas.Layer_layerAvailability, string(v.LayerAvailability))
+	}
+	if v.LayerDigest != nil {
+		s.WriteString(schemas.Layer_layerDigest, *v.LayerDigest)
+	}
+	if v.LayerSize != nil {
+		s.WriteInt64(schemas.Layer_layerSize, *v.LayerSize)
+	}
+	if v.MediaType != nil {
+		s.WriteString(schemas.Layer_mediaType, *v.MediaType)
+	}
+}
+func (v *Layer) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Layer, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Layer_layerAvailability:
+			var ev string
+			if err := d.ReadString(schemas.Layer_layerAvailability, &ev); err != nil {
+				return err
+			}
+			v.LayerAvailability = LayerAvailability(ev)
+			return nil
+		case schemas.Layer_layerDigest:
+			v.LayerDigest = new(string)
+			return d.ReadString(schemas.Layer_layerDigest, v.LayerDigest)
+		case schemas.Layer_layerSize:
+			v.LayerSize = new(int64)
+			return d.ReadInt64(schemas.Layer_layerSize, v.LayerSize)
+		case schemas.Layer_mediaType:
+			v.MediaType = new(string)
+			return d.ReadString(schemas.Layer_mediaType, v.MediaType)
+		}
+		return nil
+	})
+}
+
 // An object that represents an Amazon ECR image layer failure.
 type LayerFailure struct {
 
@@ -161,7 +1397,457 @@ type LayerFailure struct {
 	noSmithyDocumentSerde
 }
 
-// An object that describes the image tag details that are returned by a DescribeImageTags action.
+func (v *LayerFailure) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LayerFailure)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LayerFailure) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FailureCode != "" {
+		s.WriteString(schemas.LayerFailure_failureCode, string(v.FailureCode))
+	}
+	if v.FailureReason != nil {
+		s.WriteString(schemas.LayerFailure_failureReason, *v.FailureReason)
+	}
+	if v.LayerDigest != nil {
+		s.WriteString(schemas.LayerFailure_layerDigest, *v.LayerDigest)
+	}
+}
+func (v *LayerFailure) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LayerFailure, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LayerFailure_failureCode:
+			var ev string
+			if err := d.ReadString(schemas.LayerFailure_failureCode, &ev); err != nil {
+				return err
+			}
+			v.FailureCode = LayerFailureCode(ev)
+			return nil
+		case schemas.LayerFailure_failureReason:
+			v.FailureReason = new(string)
+			return d.ReadString(schemas.LayerFailure_failureReason, v.FailureReason)
+		case schemas.LayerFailure_layerDigest:
+			v.LayerDigest = new(string)
+			return d.ReadString(schemas.LayerFailure_layerDigest, v.LayerDigest)
+		}
+		return nil
+	})
+}
+
+// Contains the details of a package vulnerability, including its ID, CVSS scores,
+// vendor severity, and the packages it affects.
+type PackageVulnerabilityDetails struct {
+
+	// An object that contains details about the CVSS score of a finding.
+	Cvss []CvssScore
+
+	// One or more URLs that contain details about this vulnerability type.
+	ReferenceUrls []string
+
+	// One or more vulnerabilities related to the one identified in this finding.
+	RelatedVulnerabilities []string
+
+	// The source of the vulnerability information.
+	Source *string
+
+	// A URL to the source of the vulnerability information.
+	SourceUrl *string
+
+	// The date and time that this vulnerability was first added to the vendor's
+	// database.
+	VendorCreatedAt *time.Time
+
+	// The severity the vendor has given to this vulnerability type.
+	VendorSeverity *string
+
+	// The date and time the vendor last updated this vulnerability in their database.
+	VendorUpdatedAt *time.Time
+
+	// The ID given to this vulnerability.
+	VulnerabilityId *string
+
+	// The packages impacted by this vulnerability.
+	VulnerablePackages []VulnerablePackage
+
+	noSmithyDocumentSerde
+}
+
+func (v *PackageVulnerabilityDetails) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.PackageVulnerabilityDetails)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *PackageVulnerabilityDetails) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Cvss != nil {
+		serializeCvssScoreList(s, schemas.PackageVulnerabilityDetails_cvss, v.Cvss)
+	}
+	if v.ReferenceUrls != nil {
+		serializeReferenceUrlsList(s, schemas.PackageVulnerabilityDetails_referenceUrls, v.ReferenceUrls)
+	}
+	if v.RelatedVulnerabilities != nil {
+		serializeRelatedVulnerabilitiesList(s, schemas.PackageVulnerabilityDetails_relatedVulnerabilities, v.RelatedVulnerabilities)
+	}
+	if v.Source != nil {
+		s.WriteString(schemas.PackageVulnerabilityDetails_source, *v.Source)
+	}
+	if v.SourceUrl != nil {
+		s.WriteString(schemas.PackageVulnerabilityDetails_sourceUrl, *v.SourceUrl)
+	}
+	if v.VendorCreatedAt != nil {
+		s.WriteTime(schemas.PackageVulnerabilityDetails_vendorCreatedAt, *v.VendorCreatedAt)
+	}
+	if v.VendorSeverity != nil {
+		s.WriteString(schemas.PackageVulnerabilityDetails_vendorSeverity, *v.VendorSeverity)
+	}
+	if v.VendorUpdatedAt != nil {
+		s.WriteTime(schemas.PackageVulnerabilityDetails_vendorUpdatedAt, *v.VendorUpdatedAt)
+	}
+	if v.VulnerabilityId != nil {
+		s.WriteString(schemas.PackageVulnerabilityDetails_vulnerabilityId, *v.VulnerabilityId)
+	}
+	if v.VulnerablePackages != nil {
+		serializeVulnerablePackagesList(s, schemas.PackageVulnerabilityDetails_vulnerablePackages, v.VulnerablePackages)
+	}
+}
+func (v *PackageVulnerabilityDetails) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.PackageVulnerabilityDetails, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.PackageVulnerabilityDetails_cvss:
+			return deserializeCvssScoreList(d, schemas.PackageVulnerabilityDetails_cvss, &v.Cvss)
+		case schemas.PackageVulnerabilityDetails_referenceUrls:
+			return deserializeReferenceUrlsList(d, schemas.PackageVulnerabilityDetails_referenceUrls, &v.ReferenceUrls)
+		case schemas.PackageVulnerabilityDetails_relatedVulnerabilities:
+			return deserializeRelatedVulnerabilitiesList(d, schemas.PackageVulnerabilityDetails_relatedVulnerabilities, &v.RelatedVulnerabilities)
+		case schemas.PackageVulnerabilityDetails_source:
+			v.Source = new(string)
+			return d.ReadString(schemas.PackageVulnerabilityDetails_source, v.Source)
+		case schemas.PackageVulnerabilityDetails_sourceUrl:
+			v.SourceUrl = new(string)
+			return d.ReadString(schemas.PackageVulnerabilityDetails_sourceUrl, v.SourceUrl)
+		case schemas.PackageVulnerabilityDetails_vendorCreatedAt:
+			v.VendorCreatedAt = new(time.Time)
+			return d.ReadTime(schemas.PackageVulnerabilityDetails_vendorCreatedAt, v.VendorCreatedAt)
+		case schemas.PackageVulnerabilityDetails_vendorSeverity:
+			v.VendorSeverity = new(string)
+			return d.ReadString(schemas.PackageVulnerabilityDetails_vendorSeverity, v.VendorSeverity)
+		case schemas.PackageVulnerabilityDetails_vendorUpdatedAt:
+			v.VendorUpdatedAt = new(time.Time)
+			return d.ReadTime(schemas.PackageVulnerabilityDetails_vendorUpdatedAt, v.VendorUpdatedAt)
+		case schemas.PackageVulnerabilityDetails_vulnerabilityId:
+			v.VulnerabilityId = new(string)
+			return d.ReadString(schemas.PackageVulnerabilityDetails_vulnerabilityId, v.VulnerabilityId)
+		case schemas.PackageVulnerabilityDetails_vulnerablePackages:
+			return deserializeVulnerablePackagesList(d, schemas.PackageVulnerabilityDetails_vulnerablePackages, &v.VulnerablePackages)
+		}
+		return nil
+	})
+}
+
+// An object that represents a premium repository.
+type PremiumRepository struct {
+
+	// The repositories that are associated with the premium repository.
+	AssociatedRepositories []AssociatedRepository
+
+	// The date and time, in JavaScript date format, when the premium repository was
+	// created.
+	CreatedAt *time.Time
+
+	// The Amazon Web Services Marketplace product IDs for the premium repository.
+	MarketplaceProducts []string
+
+	// The Amazon Web Services account ID that's associated with the public registry
+	// that contains the premium repository.
+	RegistryId *string
+
+	// The ARN for the premium repository. The ARN has the format
+	// arn:aws:ecr-public::012345678910:premium-repository/repository-name .
+	RepositoryArn *string
+
+	// The name of the premium repository.
+	RepositoryName *string
+
+	// The URI of the premium repository. You can use this URI for image push and pull
+	// operations.
+	RepositoryUri *string
+
+	// The state of the premium repository. A premium repository in the DRAFT state is
+	// only accessible to you. A premium repository in the AVAILABLE state is listed
+	// in the Amazon ECR Public Gallery when at least one of its Amazon Web Services
+	// Marketplace products is public. A premium repository in the HIDDEN state isn't
+	// listed in the Amazon ECR Public Gallery, but buyers with an active entitlement
+	// can still pull from it.
+	State RepositoryState
+
+	noSmithyDocumentSerde
+}
+
+func (v *PremiumRepository) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.PremiumRepository)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *PremiumRepository) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AssociatedRepositories != nil {
+		serializeAssociatedRepositoryList(s, schemas.PremiumRepository_associatedRepositories, v.AssociatedRepositories)
+	}
+	if v.CreatedAt != nil {
+		s.WriteTime(schemas.PremiumRepository_createdAt, *v.CreatedAt)
+	}
+	if v.MarketplaceProducts != nil {
+		serializeMarketplaceProductIdList(s, schemas.PremiumRepository_marketplaceProducts, v.MarketplaceProducts)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.PremiumRepository_registryId, *v.RegistryId)
+	}
+	if v.RepositoryArn != nil {
+		s.WriteString(schemas.PremiumRepository_repositoryArn, *v.RepositoryArn)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.PremiumRepository_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryUri != nil {
+		s.WriteString(schemas.PremiumRepository_repositoryUri, *v.RepositoryUri)
+	}
+	if v.State != "" {
+		s.WriteString(schemas.PremiumRepository_state, string(v.State))
+	}
+}
+func (v *PremiumRepository) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.PremiumRepository, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.PremiumRepository_associatedRepositories:
+			return deserializeAssociatedRepositoryList(d, schemas.PremiumRepository_associatedRepositories, &v.AssociatedRepositories)
+		case schemas.PremiumRepository_createdAt:
+			v.CreatedAt = new(time.Time)
+			return d.ReadTime(schemas.PremiumRepository_createdAt, v.CreatedAt)
+		case schemas.PremiumRepository_marketplaceProducts:
+			return deserializeMarketplaceProductIdList(d, schemas.PremiumRepository_marketplaceProducts, &v.MarketplaceProducts)
+		case schemas.PremiumRepository_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.PremiumRepository_registryId, v.RegistryId)
+		case schemas.PremiumRepository_repositoryArn:
+			v.RepositoryArn = new(string)
+			return d.ReadString(schemas.PremiumRepository_repositoryArn, v.RepositoryArn)
+		case schemas.PremiumRepository_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.PremiumRepository_repositoryName, v.RepositoryName)
+		case schemas.PremiumRepository_repositoryUri:
+			v.RepositoryUri = new(string)
+			return d.ReadString(schemas.PremiumRepository_repositoryUri, v.RepositoryUri)
+		case schemas.PremiumRepository_state:
+			var ev string
+			if err := d.ReadString(schemas.PremiumRepository_state, &ev); err != nil {
+				return err
+			}
+			v.State = RepositoryState(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
+// An object that describes a publisher report for a public registry.
+type PublisherReport struct {
+
+	// The date and time that the report was created.
+	//
+	// This member is required.
+	CreatedAt *time.Time
+
+	// The time period that the report covers. Valid values:
+	//
+	//   - WEEKLY : Each report covers one week, from Monday to Sunday.
+	//
+	//   - MONTHLY : Each report covers one calendar month.
+	//
+	// This member is required.
+	Granularity PublisherReportGranularity
+
+	// The first and last dates of the time period that the report covers.
+	//
+	// This member is required.
+	Period *PublisherReportPeriod
+
+	// The ID of the report. Use this ID with GetDownloadUrlForPublisherReport to
+	// download the report.
+	//
+	// This member is required.
+	ReportId *string
+
+	// The type of the report. Valid values:
+	//
+	//   - SUMMARY : The number of pulls and version checks for each image.
+	//
+	//   - TRENDS : The same counts for each image, broken down by the country, cloud
+	//   provider, client, domain and company of the puller.
+	//
+	// This member is required.
+	ReportType PublisherReportType
+
+	// The size of the compressed report file, in bytes.
+	//
+	// This member is required.
+	SizeInBytes *int64
+
+	noSmithyDocumentSerde
+}
+
+func (v *PublisherReport) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.PublisherReport)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *PublisherReport) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CreatedAt != nil {
+		s.WriteTime(schemas.PublisherReport_createdAt, *v.CreatedAt)
+	}
+	if v.Granularity != "" {
+		s.WriteString(schemas.PublisherReport_granularity, string(v.Granularity))
+	}
+	if v.Period != nil {
+		s.WriteStruct(schemas.PublisherReport_period)
+		v.Period.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ReportId != nil {
+		s.WriteString(schemas.PublisherReport_reportId, *v.ReportId)
+	}
+	if v.ReportType != "" {
+		s.WriteString(schemas.PublisherReport_reportType, string(v.ReportType))
+	}
+	if v.SizeInBytes != nil {
+		s.WriteInt64(schemas.PublisherReport_sizeInBytes, *v.SizeInBytes)
+	}
+}
+func (v *PublisherReport) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.PublisherReport, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.PublisherReport_createdAt:
+			v.CreatedAt = new(time.Time)
+			return d.ReadTime(schemas.PublisherReport_createdAt, v.CreatedAt)
+		case schemas.PublisherReport_granularity:
+			var ev string
+			if err := d.ReadString(schemas.PublisherReport_granularity, &ev); err != nil {
+				return err
+			}
+			v.Granularity = PublisherReportGranularity(ev)
+			return nil
+		case schemas.PublisherReport_period:
+			v.Period = &PublisherReportPeriod{}
+			return v.Period.Deserialize(d)
+		case schemas.PublisherReport_reportId:
+			v.ReportId = new(string)
+			return d.ReadString(schemas.PublisherReport_reportId, v.ReportId)
+		case schemas.PublisherReport_reportType:
+			var ev string
+			if err := d.ReadString(schemas.PublisherReport_reportType, &ev); err != nil {
+				return err
+			}
+			v.ReportType = PublisherReportType(ev)
+			return nil
+		case schemas.PublisherReport_sizeInBytes:
+			v.SizeInBytes = new(int64)
+			return d.ReadInt64(schemas.PublisherReport_sizeInBytes, v.SizeInBytes)
+		}
+		return nil
+	})
+}
+
+// The first and last dates of the time period that a publisher report covers.
+// Both dates are included in the period.
+type PublisherReportPeriod struct {
+
+	// The last date of the period, in UTC, in the format YYYY-MM-DD . For example,
+	// 2026-10-31 .
+	//
+	// This member is required.
+	EndDate *string
+
+	// The first date of the period, in UTC, in the format YYYY-MM-DD . For example,
+	// 2026-10-01 .
+	//
+	// This member is required.
+	StartDate *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *PublisherReportPeriod) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.PublisherReportPeriod)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *PublisherReportPeriod) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.EndDate != nil {
+		s.WriteString(schemas.PublisherReportPeriod_endDate, *v.EndDate)
+	}
+	if v.StartDate != nil {
+		s.WriteString(schemas.PublisherReportPeriod_startDate, *v.StartDate)
+	}
+}
+func (v *PublisherReportPeriod) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.PublisherReportPeriod, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.PublisherReportPeriod_endDate:
+			v.EndDate = new(string)
+			return d.ReadString(schemas.PublisherReportPeriod_endDate, v.EndDate)
+		case schemas.PublisherReportPeriod_startDate:
+			v.StartDate = new(string)
+			return d.ReadString(schemas.PublisherReportPeriod_startDate, v.StartDate)
+		}
+		return nil
+	})
+}
+
+// Contains the recommended action to remediate a finding and a URL with more
+// information about it.
+type Recommendation struct {
+
+	// The recommended course of action to remediate the finding.
+	Text *string
+
+	// The URL address to the CVE remediation recommendations.
+	Url *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *Recommendation) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Recommendation)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Recommendation) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Text != nil {
+		s.WriteString(schemas.Recommendation_text, *v.Text)
+	}
+	if v.Url != nil {
+		s.WriteString(schemas.Recommendation_url, *v.Url)
+	}
+}
+func (v *Recommendation) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Recommendation, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Recommendation_text:
+			v.Text = new(string)
+			return d.ReadString(schemas.Recommendation_text, v.Text)
+		case schemas.Recommendation_url:
+			v.Url = new(string)
+			return d.ReadString(schemas.Recommendation_url, v.Url)
+		}
+		return nil
+	})
+}
+
+// An object that describes the image tag details that are returned by a
+// DescribeImageTags action.
 type ReferencedImageDetail struct {
 
 	// The artifact media type of the image.
@@ -185,10 +1871,86 @@ type ReferencedImageDetail struct {
 	// Beginning with Docker version 1.9, the Docker client compresses image layers
 	// before pushing them to a V2 Docker registry. The output of the docker images
 	// command shows the uncompressed image size, so it might return a larger image
-	// size than the image sizes that are returned by DescribeImages.
+	// size than the image sizes that are returned by DescribeImages .
 	ImageSizeInBytes *int64
 
+	// The status of the image. Valid values:
+	//
+	//   - ACTIVE : The image isn't scheduled for deletion.
+	//
+	//   - DEPRECATED : The image is scheduled for deletion. Entitled buyers can still
+	//   pull it until it's deleted.
+	ImageStatus ImageStatus
+
+	// The date and time that the deprecated image is scheduled for deletion. This is
+	// the time of the SetImageStatus request plus the deprecation period. Amazon ECR
+	// deletes the image within 24 hours after this time. Amazon ECR returns this value
+	// only when the image status is DEPRECATED .
+	ScheduledDeletionAt *time.Time
+
 	noSmithyDocumentSerde
+}
+
+func (v *ReferencedImageDetail) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReferencedImageDetail)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReferencedImageDetail) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ArtifactMediaType != nil {
+		s.WriteString(schemas.ReferencedImageDetail_artifactMediaType, *v.ArtifactMediaType)
+	}
+	if v.ImageDigest != nil {
+		s.WriteString(schemas.ReferencedImageDetail_imageDigest, *v.ImageDigest)
+	}
+	if v.ImageManifestMediaType != nil {
+		s.WriteString(schemas.ReferencedImageDetail_imageManifestMediaType, *v.ImageManifestMediaType)
+	}
+	if v.ImagePushedAt != nil {
+		s.WriteTime(schemas.ReferencedImageDetail_imagePushedAt, *v.ImagePushedAt)
+	}
+	if v.ImageSizeInBytes != nil {
+		s.WriteInt64(schemas.ReferencedImageDetail_imageSizeInBytes, *v.ImageSizeInBytes)
+	}
+	if v.ImageStatus != "" {
+		s.WriteString(schemas.ReferencedImageDetail_imageStatus, string(v.ImageStatus))
+	}
+	if v.ScheduledDeletionAt != nil {
+		s.WriteTime(schemas.ReferencedImageDetail_scheduledDeletionAt, *v.ScheduledDeletionAt)
+	}
+}
+func (v *ReferencedImageDetail) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReferencedImageDetail, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReferencedImageDetail_artifactMediaType:
+			v.ArtifactMediaType = new(string)
+			return d.ReadString(schemas.ReferencedImageDetail_artifactMediaType, v.ArtifactMediaType)
+		case schemas.ReferencedImageDetail_imageDigest:
+			v.ImageDigest = new(string)
+			return d.ReadString(schemas.ReferencedImageDetail_imageDigest, v.ImageDigest)
+		case schemas.ReferencedImageDetail_imageManifestMediaType:
+			v.ImageManifestMediaType = new(string)
+			return d.ReadString(schemas.ReferencedImageDetail_imageManifestMediaType, v.ImageManifestMediaType)
+		case schemas.ReferencedImageDetail_imagePushedAt:
+			v.ImagePushedAt = new(time.Time)
+			return d.ReadTime(schemas.ReferencedImageDetail_imagePushedAt, v.ImagePushedAt)
+		case schemas.ReferencedImageDetail_imageSizeInBytes:
+			v.ImageSizeInBytes = new(int64)
+			return d.ReadInt64(schemas.ReferencedImageDetail_imageSizeInBytes, v.ImageSizeInBytes)
+		case schemas.ReferencedImageDetail_imageStatus:
+			var ev string
+			if err := d.ReadString(schemas.ReferencedImageDetail_imageStatus, &ev); err != nil {
+				return err
+			}
+			v.ImageStatus = ImageStatus(ev)
+			return nil
+		case schemas.ReferencedImageDetail_scheduledDeletionAt:
+			v.ScheduledDeletionAt = new(time.Time)
+			return d.ReadTime(schemas.ReferencedImageDetail_scheduledDeletionAt, v.ScheduledDeletionAt)
+		}
+		return nil
+	})
 }
 
 // The details of a public registry.
@@ -223,15 +1985,82 @@ type Registry struct {
 	// This member is required.
 	Verified *bool
 
+	// The URI of the endpoint for the premium repositories in the registry.
+	PremiumRegistryUri *string
+
+	// Indicates whether the registry is enabled for premium repositories.
+	PremiumStatus RegistryPremiumStatus
+
 	noSmithyDocumentSerde
+}
+
+func (v *Registry) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Registry)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Registry) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Aliases != nil {
+		serializeRegistryAliasList(s, schemas.Registry_aliases, v.Aliases)
+	}
+	if v.PremiumRegistryUri != nil {
+		s.WriteString(schemas.Registry_premiumRegistryUri, *v.PremiumRegistryUri)
+	}
+	if v.PremiumStatus != "" {
+		s.WriteString(schemas.Registry_premiumStatus, string(v.PremiumStatus))
+	}
+	if v.RegistryArn != nil {
+		s.WriteString(schemas.Registry_registryArn, *v.RegistryArn)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.Registry_registryId, *v.RegistryId)
+	}
+	if v.RegistryUri != nil {
+		s.WriteString(schemas.Registry_registryUri, *v.RegistryUri)
+	}
+	if v.Verified != nil {
+		s.WriteBool(schemas.Registry_verified, *v.Verified)
+	}
+}
+func (v *Registry) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Registry, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Registry_aliases:
+			return deserializeRegistryAliasList(d, schemas.Registry_aliases, &v.Aliases)
+		case schemas.Registry_premiumRegistryUri:
+			v.PremiumRegistryUri = new(string)
+			return d.ReadString(schemas.Registry_premiumRegistryUri, v.PremiumRegistryUri)
+		case schemas.Registry_premiumStatus:
+			var ev string
+			if err := d.ReadString(schemas.Registry_premiumStatus, &ev); err != nil {
+				return err
+			}
+			v.PremiumStatus = RegistryPremiumStatus(ev)
+			return nil
+		case schemas.Registry_registryArn:
+			v.RegistryArn = new(string)
+			return d.ReadString(schemas.Registry_registryArn, v.RegistryArn)
+		case schemas.Registry_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.Registry_registryId, v.RegistryId)
+		case schemas.Registry_registryUri:
+			v.RegistryUri = new(string)
+			return d.ReadString(schemas.Registry_registryUri, v.RegistryUri)
+		case schemas.Registry_verified:
+			v.Verified = new(bool)
+			return d.ReadBool(schemas.Registry_verified, v.Verified)
+		}
+		return nil
+	})
 }
 
 // An object representing the aliases for a public registry. A public registry is
 // given an alias when it's created. However, a custom alias can be set using the
-// Amazon ECR console. For more information, see [Registries]in the Amazon Elastic Container
-// Registry User Guide.
+// Amazon ECR console. For more information, see [Public registries]in the Amazon Elastic Container
+// Registry Public User Guide.
 //
-// [Registries]: https://docs.aws.amazon.com/AmazonECR/latest/userguide/Registries.html
+// [Public registries]: https://docs.aws.amazon.com/AmazonECR/latest/public/public-registries.html
 type RegistryAlias struct {
 
 	// Indicates whether the registry alias is the default alias for the registry.
@@ -265,8 +2094,49 @@ type RegistryAlias struct {
 	noSmithyDocumentSerde
 }
 
+func (v *RegistryAlias) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RegistryAlias)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RegistryAlias) SerializeMembers(s smithy.ShapeSerializer) {
+	s.WriteBool(schemas.RegistryAlias_defaultRegistryAlias, v.DefaultRegistryAlias)
+	if v.Name != nil {
+		s.WriteString(schemas.RegistryAlias_name, *v.Name)
+	}
+	s.WriteBool(schemas.RegistryAlias_primaryRegistryAlias, v.PrimaryRegistryAlias)
+	if v.Status != "" {
+		s.WriteString(schemas.RegistryAlias_status, string(v.Status))
+	}
+}
+func (v *RegistryAlias) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RegistryAlias, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RegistryAlias_defaultRegistryAlias:
+			return d.ReadBool(schemas.RegistryAlias_defaultRegistryAlias, &v.DefaultRegistryAlias)
+		case schemas.RegistryAlias_name:
+			v.Name = new(string)
+			return d.ReadString(schemas.RegistryAlias_name, v.Name)
+		case schemas.RegistryAlias_primaryRegistryAlias:
+			return d.ReadBool(schemas.RegistryAlias_primaryRegistryAlias, &v.PrimaryRegistryAlias)
+		case schemas.RegistryAlias_status:
+			var ev string
+			if err := d.ReadString(schemas.RegistryAlias_status, &ev); err != nil {
+				return err
+			}
+			v.Status = RegistryAliasStatus(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
 // The metadata for a public registry.
 type RegistryCatalogData struct {
+
+	// The description of the public registry.
+	Description *string
 
 	// The display name for a public registry. This appears on the Amazon ECR Public
 	// Gallery.
@@ -275,11 +2145,86 @@ type RegistryCatalogData struct {
 	// name.
 	DisplayName *string
 
+	// The URL of the logo for the public registry.
+	LogoUrl *string
+
 	noSmithyDocumentSerde
+}
+
+func (v *RegistryCatalogData) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RegistryCatalogData)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RegistryCatalogData) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Description != nil {
+		s.WriteString(schemas.RegistryCatalogData_description, *v.Description)
+	}
+	if v.DisplayName != nil {
+		s.WriteString(schemas.RegistryCatalogData_displayName, *v.DisplayName)
+	}
+	if v.LogoUrl != nil {
+		s.WriteString(schemas.RegistryCatalogData_logoUrl, *v.LogoUrl)
+	}
+}
+func (v *RegistryCatalogData) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RegistryCatalogData, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RegistryCatalogData_description:
+			v.Description = new(string)
+			return d.ReadString(schemas.RegistryCatalogData_description, v.Description)
+		case schemas.RegistryCatalogData_displayName:
+			v.DisplayName = new(string)
+			return d.ReadString(schemas.RegistryCatalogData_displayName, v.DisplayName)
+		case schemas.RegistryCatalogData_logoUrl:
+			v.LogoUrl = new(string)
+			return d.ReadString(schemas.RegistryCatalogData_logoUrl, v.LogoUrl)
+		}
+		return nil
+	})
+}
+
+// Contains details about how to remediate a finding, including the recommended
+// action and a URL with more information.
+type Remediation struct {
+
+	// An object that contains information about the recommended course of action to
+	// remediate the finding.
+	Recommendation *Recommendation
+
+	noSmithyDocumentSerde
+}
+
+func (v *Remediation) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Remediation)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Remediation) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Recommendation != nil {
+		s.WriteStruct(schemas.Remediation_recommendation)
+		v.Recommendation.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *Remediation) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Remediation, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Remediation_recommendation:
+			v.Recommendation = &Recommendation{}
+			return v.Recommendation.Deserialize(d)
+		}
+		return nil
+	})
 }
 
 // An object representing a repository.
 type Repository struct {
+
+	// The repositories that are associated with this repository.
+	AssociatedRepositories []AssociatedRepository
 
 	// The date and time, in JavaScript date format, when the repository was created.
 	CreatedAt *time.Time
@@ -304,6 +2249,57 @@ type Repository struct {
 	noSmithyDocumentSerde
 }
 
+func (v *Repository) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Repository)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Repository) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AssociatedRepositories != nil {
+		serializeAssociatedRepositoryList(s, schemas.Repository_associatedRepositories, v.AssociatedRepositories)
+	}
+	if v.CreatedAt != nil {
+		s.WriteTime(schemas.Repository_createdAt, *v.CreatedAt)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.Repository_registryId, *v.RegistryId)
+	}
+	if v.RepositoryArn != nil {
+		s.WriteString(schemas.Repository_repositoryArn, *v.RepositoryArn)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.Repository_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryUri != nil {
+		s.WriteString(schemas.Repository_repositoryUri, *v.RepositoryUri)
+	}
+}
+func (v *Repository) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Repository, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Repository_associatedRepositories:
+			return deserializeAssociatedRepositoryList(d, schemas.Repository_associatedRepositories, &v.AssociatedRepositories)
+		case schemas.Repository_createdAt:
+			v.CreatedAt = new(time.Time)
+			return d.ReadTime(schemas.Repository_createdAt, v.CreatedAt)
+		case schemas.Repository_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.Repository_registryId, v.RegistryId)
+		case schemas.Repository_repositoryArn:
+			v.RepositoryArn = new(string)
+			return d.ReadString(schemas.Repository_repositoryArn, v.RepositoryArn)
+		case schemas.Repository_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.Repository_repositoryName, v.RepositoryName)
+		case schemas.Repository_repositoryUri:
+			v.RepositoryUri = new(string)
+			return d.ReadString(schemas.Repository_repositoryUri, v.RepositoryUri)
+		}
+		return nil
+	})
+}
+
 // The catalog data for a repository. This data is publicly visible in the Amazon
 // ECR Public Gallery.
 type RepositoryCatalogData struct {
@@ -315,8 +2311,17 @@ type RepositoryCatalogData struct {
 	// The architecture tags that are associated with the repository.
 	//
 	// Only supported operating system tags appear publicly in the Amazon ECR Public
-	// Gallery. For more information, see RepositoryCatalogDataInput.
+	// Gallery. For more information, see RepositoryCatalogDataInput .
 	Architectures []string
+
+	// The types of artifacts that the repository contains, such as IMAGE or HELM .
+	ArtifactTypes []RepositoryArtifactType
+
+	// The badges that apply to the repository, such as FIPS or SBOM .
+	Badges []RepositoryBadge
+
+	// The categories that the repository belongs to in the Amazon ECR Public Gallery.
+	Categories []RepositoryCategory
 
 	// The short description of the repository.
 	Description *string
@@ -331,7 +2336,7 @@ type RepositoryCatalogData struct {
 	// The operating system tags that are associated with the repository.
 	//
 	// Only supported operating system tags appear publicly in the Amazon ECR Public
-	// Gallery. For more information, see RepositoryCatalogDataInput.
+	// Gallery. For more information, see RepositoryCatalogDataInput .
 	OperatingSystems []string
 
 	// The longform usage details of the contents of the repository. The usage text
@@ -339,6 +2344,77 @@ type RepositoryCatalogData struct {
 	UsageText *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *RepositoryCatalogData) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryCatalogData)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RepositoryCatalogData) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AboutText != nil {
+		s.WriteString(schemas.RepositoryCatalogData_aboutText, *v.AboutText)
+	}
+	if v.Architectures != nil {
+		serializeArchitectureList(s, schemas.RepositoryCatalogData_architectures, v.Architectures)
+	}
+	if v.ArtifactTypes != nil {
+		serializeRepositoryArtifactTypeList(s, schemas.RepositoryCatalogData_artifactTypes, v.ArtifactTypes)
+	}
+	if v.Badges != nil {
+		serializeBadgeList(s, schemas.RepositoryCatalogData_badges, v.Badges)
+	}
+	if v.Categories != nil {
+		serializeCategoryList(s, schemas.RepositoryCatalogData_categories, v.Categories)
+	}
+	if v.Description != nil {
+		s.WriteString(schemas.RepositoryCatalogData_description, *v.Description)
+	}
+	if v.LogoUrl != nil {
+		s.WriteString(schemas.RepositoryCatalogData_logoUrl, *v.LogoUrl)
+	}
+	if v.MarketplaceCertified != nil {
+		s.WriteBool(schemas.RepositoryCatalogData_marketplaceCertified, *v.MarketplaceCertified)
+	}
+	if v.OperatingSystems != nil {
+		serializeOperatingSystemList(s, schemas.RepositoryCatalogData_operatingSystems, v.OperatingSystems)
+	}
+	if v.UsageText != nil {
+		s.WriteString(schemas.RepositoryCatalogData_usageText, *v.UsageText)
+	}
+}
+func (v *RepositoryCatalogData) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryCatalogData, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryCatalogData_aboutText:
+			v.AboutText = new(string)
+			return d.ReadString(schemas.RepositoryCatalogData_aboutText, v.AboutText)
+		case schemas.RepositoryCatalogData_architectures:
+			return deserializeArchitectureList(d, schemas.RepositoryCatalogData_architectures, &v.Architectures)
+		case schemas.RepositoryCatalogData_artifactTypes:
+			return deserializeRepositoryArtifactTypeList(d, schemas.RepositoryCatalogData_artifactTypes, &v.ArtifactTypes)
+		case schemas.RepositoryCatalogData_badges:
+			return deserializeBadgeList(d, schemas.RepositoryCatalogData_badges, &v.Badges)
+		case schemas.RepositoryCatalogData_categories:
+			return deserializeCategoryList(d, schemas.RepositoryCatalogData_categories, &v.Categories)
+		case schemas.RepositoryCatalogData_description:
+			v.Description = new(string)
+			return d.ReadString(schemas.RepositoryCatalogData_description, v.Description)
+		case schemas.RepositoryCatalogData_logoUrl:
+			v.LogoUrl = new(string)
+			return d.ReadString(schemas.RepositoryCatalogData_logoUrl, v.LogoUrl)
+		case schemas.RepositoryCatalogData_marketplaceCertified:
+			v.MarketplaceCertified = new(bool)
+			return d.ReadBool(schemas.RepositoryCatalogData_marketplaceCertified, v.MarketplaceCertified)
+		case schemas.RepositoryCatalogData_operatingSystems:
+			return deserializeOperatingSystemList(d, schemas.RepositoryCatalogData_operatingSystems, &v.OperatingSystems)
+		case schemas.RepositoryCatalogData_usageText:
+			v.UsageText = new(string)
+			return d.ReadString(schemas.RepositoryCatalogData_usageText, v.UsageText)
+		}
+		return nil
+	})
 }
 
 // An object that contains the catalog data for a repository. This data is
@@ -365,6 +2441,11 @@ type RepositoryCatalogDataInput struct {
 	//
 	//   - x86-64
 	Architectures []string
+
+	// The categories that the repository belongs to in the Amazon ECR Public Gallery.
+	// You can specify up to three categories, and each category can only be specified
+	// once.
+	Categories []RepositoryCategory
 
 	// A short description of the contents of the repository. This text appears in
 	// both the image details and also when searching for repositories on the Amazon
@@ -399,6 +2480,172 @@ type RepositoryCatalogDataInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *RepositoryCatalogDataInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryCatalogDataInput)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RepositoryCatalogDataInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AboutText != nil {
+		s.WriteString(schemas.RepositoryCatalogDataInput_aboutText, *v.AboutText)
+	}
+	if v.Architectures != nil {
+		serializeArchitectureList(s, schemas.RepositoryCatalogDataInput_architectures, v.Architectures)
+	}
+	if v.Categories != nil {
+		serializeCategoryList(s, schemas.RepositoryCatalogDataInput_categories, v.Categories)
+	}
+	if v.Description != nil {
+		s.WriteString(schemas.RepositoryCatalogDataInput_description, *v.Description)
+	}
+	if v.LogoImageBlob != nil {
+		s.WriteBlob(schemas.RepositoryCatalogDataInput_logoImageBlob, v.LogoImageBlob)
+	}
+	if v.OperatingSystems != nil {
+		serializeOperatingSystemList(s, schemas.RepositoryCatalogDataInput_operatingSystems, v.OperatingSystems)
+	}
+	if v.UsageText != nil {
+		s.WriteString(schemas.RepositoryCatalogDataInput_usageText, *v.UsageText)
+	}
+}
+func (v *RepositoryCatalogDataInput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryCatalogDataInput, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryCatalogDataInput_aboutText:
+			v.AboutText = new(string)
+			return d.ReadString(schemas.RepositoryCatalogDataInput_aboutText, v.AboutText)
+		case schemas.RepositoryCatalogDataInput_architectures:
+			return deserializeArchitectureList(d, schemas.RepositoryCatalogDataInput_architectures, &v.Architectures)
+		case schemas.RepositoryCatalogDataInput_categories:
+			return deserializeCategoryList(d, schemas.RepositoryCatalogDataInput_categories, &v.Categories)
+		case schemas.RepositoryCatalogDataInput_description:
+			v.Description = new(string)
+			return d.ReadString(schemas.RepositoryCatalogDataInput_description, v.Description)
+		case schemas.RepositoryCatalogDataInput_logoImageBlob:
+			return d.ReadBlob(schemas.RepositoryCatalogDataInput_logoImageBlob, &v.LogoImageBlob)
+		case schemas.RepositoryCatalogDataInput_operatingSystems:
+			return deserializeOperatingSystemList(d, schemas.RepositoryCatalogDataInput_operatingSystems, &v.OperatingSystems)
+		case schemas.RepositoryCatalogDataInput_usageText:
+			v.UsageText = new(string)
+			return d.ReadString(schemas.RepositoryCatalogDataInput_usageText, v.UsageText)
+		}
+		return nil
+	})
+}
+
+// Contains the type of the resource involved in a finding and details about it,
+// such as the container image.
+type Resource struct {
+
+	// An object that contains details about the resource involved in a finding.
+	Details *ResourceDetails
+
+	// The type of resource.
+	Type *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *Resource) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Resource)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Resource) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Details != nil {
+		s.WriteStruct(schemas.Resource_details)
+		v.Details.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Type != nil {
+		s.WriteString(schemas.Resource_type, *v.Type)
+	}
+}
+func (v *Resource) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Resource, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Resource_details:
+			v.Details = &ResourceDetails{}
+			return v.Details.Deserialize(d)
+		case schemas.Resource_type:
+			v.Type = new(string)
+			return d.ReadString(schemas.Resource_type, v.Type)
+		}
+		return nil
+	})
+}
+
+// Contains details about the resource involved in a finding. For an image scan
+// finding, this is the container image.
+type ResourceDetails struct {
+
+	// An object that contains details about the container image involved in the
+	// finding.
+	ContainerImage *ContainerImageDetails
+
+	noSmithyDocumentSerde
+}
+
+func (v *ResourceDetails) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ResourceDetails)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ResourceDetails) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ContainerImage != nil {
+		s.WriteStruct(schemas.ResourceDetails_containerImage)
+		v.ContainerImage.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *ResourceDetails) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ResourceDetails, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ResourceDetails_containerImage:
+			v.ContainerImage = &ContainerImageDetails{}
+			return v.ContainerImage.Deserialize(d)
+		}
+		return nil
+	})
+}
+
+// Contains the CVSS score details, including the scoring vector, version, and any
+// adjustments, that Amazon Inspector used to score a finding.
+type ScoreDetails struct {
+
+	// An object that contains details about the CVSS score given to a finding.
+	Cvss *CvssScoreDetails
+
+	noSmithyDocumentSerde
+}
+
+func (v *ScoreDetails) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ScoreDetails)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ScoreDetails) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Cvss != nil {
+		s.WriteStruct(schemas.ScoreDetails_cvss)
+		v.Cvss.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *ScoreDetails) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ScoreDetails, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ScoreDetails_cvss:
+			v.Cvss = &CvssScoreDetails{}
+			return v.Cvss.Deserialize(d)
+		}
+		return nil
+	})
+}
+
 // The metadata that you apply to a resource to help you categorize and organize
 // them. Each tag consists of a key and an optional value. You define both. Tag
 // keys can have a maximum character length of 128 characters, and tag values can
@@ -414,6 +2661,139 @@ type Tag struct {
 	Value *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *Tag) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Tag)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Tag) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Key != nil {
+		s.WriteString(schemas.Tag_Key, *v.Key)
+	}
+	if v.Value != nil {
+		s.WriteString(schemas.Tag_Value, *v.Value)
+	}
+}
+func (v *Tag) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Tag, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Tag_Key:
+			v.Key = new(string)
+			return d.ReadString(schemas.Tag_Key, v.Key)
+		case schemas.Tag_Value:
+			v.Value = new(string)
+			return d.ReadString(schemas.Tag_Value, v.Value)
+		}
+		return nil
+	})
+}
+
+// Contains information about a vulnerable package in the image, including its
+// name, version, architecture, and source layer, and the version that fixes the
+// vulnerability.
+type VulnerablePackage struct {
+
+	// The architecture of the vulnerable package.
+	Arch *string
+
+	// The epoch of the vulnerable package.
+	Epoch *int32
+
+	// The file path of the vulnerable package.
+	FilePath *string
+
+	// The version of the package that contains the vulnerability fix.
+	FixedInVersion *string
+
+	// The name of the vulnerable package.
+	Name *string
+
+	// The package manager of the vulnerable package.
+	PackageManager *string
+
+	// The release of the vulnerable package.
+	Release *string
+
+	// The source layer hash of the vulnerable package.
+	SourceLayerHash *string
+
+	// The version of the vulnerable package.
+	Version *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *VulnerablePackage) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.VulnerablePackage)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *VulnerablePackage) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Arch != nil {
+		s.WriteString(schemas.VulnerablePackage_arch, *v.Arch)
+	}
+	if v.Epoch != nil {
+		s.WriteInt32(schemas.VulnerablePackage_epoch, *v.Epoch)
+	}
+	if v.FilePath != nil {
+		s.WriteString(schemas.VulnerablePackage_filePath, *v.FilePath)
+	}
+	if v.FixedInVersion != nil {
+		s.WriteString(schemas.VulnerablePackage_fixedInVersion, *v.FixedInVersion)
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.VulnerablePackage_name, *v.Name)
+	}
+	if v.PackageManager != nil {
+		s.WriteString(schemas.VulnerablePackage_packageManager, *v.PackageManager)
+	}
+	if v.Release != nil {
+		s.WriteString(schemas.VulnerablePackage_release, *v.Release)
+	}
+	if v.SourceLayerHash != nil {
+		s.WriteString(schemas.VulnerablePackage_sourceLayerHash, *v.SourceLayerHash)
+	}
+	if v.Version != nil {
+		s.WriteString(schemas.VulnerablePackage_version, *v.Version)
+	}
+}
+func (v *VulnerablePackage) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.VulnerablePackage, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.VulnerablePackage_arch:
+			v.Arch = new(string)
+			return d.ReadString(schemas.VulnerablePackage_arch, v.Arch)
+		case schemas.VulnerablePackage_epoch:
+			v.Epoch = new(int32)
+			return d.ReadInt32(schemas.VulnerablePackage_epoch, v.Epoch)
+		case schemas.VulnerablePackage_filePath:
+			v.FilePath = new(string)
+			return d.ReadString(schemas.VulnerablePackage_filePath, v.FilePath)
+		case schemas.VulnerablePackage_fixedInVersion:
+			v.FixedInVersion = new(string)
+			return d.ReadString(schemas.VulnerablePackage_fixedInVersion, v.FixedInVersion)
+		case schemas.VulnerablePackage_name:
+			v.Name = new(string)
+			return d.ReadString(schemas.VulnerablePackage_name, v.Name)
+		case schemas.VulnerablePackage_packageManager:
+			v.PackageManager = new(string)
+			return d.ReadString(schemas.VulnerablePackage_packageManager, v.PackageManager)
+		case schemas.VulnerablePackage_release:
+			v.Release = new(string)
+			return d.ReadString(schemas.VulnerablePackage_release, v.Release)
+		case schemas.VulnerablePackage_sourceLayerHash:
+			v.SourceLayerHash = new(string)
+			return d.ReadString(schemas.VulnerablePackage_sourceLayerHash, v.SourceLayerHash)
+		case schemas.VulnerablePackage_version:
+			v.Version = new(string)
+			return d.ReadString(schemas.VulnerablePackage_version, v.Version)
+		}
+		return nil
+	})
 }
 
 type noSmithyDocumentSerde = smithydocument.NoSerde

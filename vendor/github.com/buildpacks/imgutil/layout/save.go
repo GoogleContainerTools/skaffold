@@ -18,11 +18,11 @@ func (i *Image) SaveAs(name string, additionalNames ...string) error {
 		}
 	}
 
-	refName, err := i.GetAnnotateRefName()
+	manifestAnnotations, err := i.Annotations()
 	if err != nil {
 		return err
 	}
-	ops := []AppendOption{WithAnnotations(ImageRefAnnotation(refName))}
+	ops := []AppendOption{WithAnnotations(indexAnnotations(manifestAnnotations))}
 	if i.saveWithoutLayers {
 		ops = append(ops, WithoutLayers())
 	}

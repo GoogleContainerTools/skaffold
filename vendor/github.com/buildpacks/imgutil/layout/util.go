@@ -12,6 +12,11 @@ import (
 
 const ImageRefNameKey = "org.opencontainers.image.ref.name"
 
+// ContainerdImageNameKey is the annotation containerd (and therefore `docker image load` with the containerd image store)
+// uses to name an image imported from an OCI layout. Unlike ImageRefNameKey, its value is always the full image
+// reference, e.g. docker.io/library/ubuntu:latest.
+const ContainerdImageNameKey = "io.containerd.image.name"
+
 // ParseRefToPath parse the given image reference to local path directory following the rules:
 // An image reference refers to either a tag reference or digest reference.
 //   - A tag reference refers to an identifier of form <registry>/<repo>/<image>:<tag>
@@ -60,5 +65,18 @@ func ImageRefAnnotation(imageRefName string) map[string]string {
 	}
 	annotations := make(map[string]string, 1)
 	annotations[ImageRefNameKey] = imageRefName
+	return annotations
+}
+
+// indexAnnotations returns the annotations to set on the image descriptor in the layout's index.json, taken from the
+// given manifest annotations: 'org.opencontainers.image.ref.name' and 'io.containerd.image.name', when present.
+func indexAnnotations(manifestAnnotations map[string]string) map[string]string {
+	annotations := ImageRefAnnotation(manifestAnnotations[ImageRefNameKey])
+	if containerdName := manifestAnnotations[ContainerdImageNameKey]; containerdName != "" {
+		if annotations == nil {
+			annotations = make(map[string]string, 1)
+		}
+		annotations[ContainerdImageNameKey] = containerdName
+	}
 	return annotations
 }

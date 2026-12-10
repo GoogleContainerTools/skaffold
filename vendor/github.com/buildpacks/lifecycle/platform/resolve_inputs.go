@@ -139,10 +139,10 @@ func FillExportRunImage(i *LifecycleInputs, logger log.Logger) error {
 		if err != nil {
 			return err
 		}
-		if analyzedMD.RunImage.Reference == "" {
+		if analyzedMD.RunImageRef() == "" {
 			return errors.New("run image not found in analyzed metadata")
 		}
-		i.RunImageRef = analyzedMD.RunImage.Reference
+		i.RunImageRef = analyzedMD.RunImageRef()
 		return nil
 	}
 }

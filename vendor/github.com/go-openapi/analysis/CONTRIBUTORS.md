@@ -4,12 +4,13 @@
 
 | Total Contributors | Total Contributions |
 | --- | --- |
-| 22  | 267  |
+| 24  | 300  |
 
 | Username | All Time Contribution Count | All Commits |
 | --- | --- | --- |
-| @fredbi | 127 | <https://github.com/go-openapi/analysis/commits?author=fredbi> |
+| @fredbi | 150 | <https://github.com/go-openapi/analysis/commits?author=fredbi> |
 | @casualjim | 91 | <https://github.com/go-openapi/analysis/commits?author=casualjim> |
+| @amoudani | 9 | <https://github.com/go-openapi/analysis/commits?author=amoudani> |
 | @keramix | 9 | <https://github.com/go-openapi/analysis/commits?author=keramix> |
 | @youyuanwu | 8 | <https://github.com/go-openapi/analysis/commits?author=youyuanwu> |
 | @wjase | 7 | <https://github.com/go-openapi/analysis/commits?author=wjase> |
@@ -25,6 +26,7 @@
 | @tklauser | 1 | <https://github.com/go-openapi/analysis/commits?author=tklauser> |
 | @Shimizu1111 | 1 | <https://github.com/go-openapi/analysis/commits?author=Shimizu1111> |
 | @thaJeztah | 1 | <https://github.com/go-openapi/analysis/commits?author=thaJeztah> |
+| @martel | 1 | <https://github.com/go-openapi/analysis/commits?author=martel> |
 | @knweiss | 1 | <https://github.com/go-openapi/analysis/commits?author=knweiss> |
 | @guillemj | 1 | <https://github.com/go-openapi/analysis/commits?author=guillemj> |
 | @gregmarr | 1 | <https://github.com/go-openapi/analysis/commits?author=gregmarr> |

@@ -33,6 +33,14 @@ func trimID(objType, id string) (string, error) {
 	return id, nil
 }
 
+// valueOrZero returns the value pointed to by p, or the zero value of T if p is nil.
+func valueOrZero[T any](p *T) (zero T) {
+	if p != nil {
+		return *p
+	}
+	return zero
+}
+
 // parseAPIVersion checks v to be a well-formed ("<major>.<minor>")
 // API version. It returns an error if the value is empty or does not
 // have the correct format, but does not validate if the API version is
@@ -133,6 +141,7 @@ func decodeWithRaw[T any](resp *http.Response, out *T) (raw json.RawMessage, _ e
 // Close is idempotent and returns the first error from rc.Close.
 func newCancelReadCloser(ctx context.Context, rc io.ReadCloser) io.ReadCloser {
 	crc := &cancelReadCloser{
+		ctx:   ctx,
 		rc:    rc,
 		close: sync.OnceValue(rc.Close),
 	}
@@ -141,12 +150,23 @@ func newCancelReadCloser(ctx context.Context, rc io.ReadCloser) io.ReadCloser {
 }
 
 type cancelReadCloser struct {
+	ctx   context.Context
 	rc    io.ReadCloser
 	close func() error
 	stop  func() bool
 }
 
-func (c *cancelReadCloser) Read(p []byte) (int, error) { return c.rc.Read(p) }
+func (c *cancelReadCloser) Read(p []byte) (int, error) {
+	n, err := c.rc.Read(p)
+	if err != nil && err != io.EOF {
+		// Closing the reader on cancellation may cause Read to return
+		// a transport-specific error instead of the context error.
+		if ctxErr := c.ctx.Err(); ctxErr != nil {
+			return n, ctxErr
+		}
+	}
+	return n, err
+}
 
 func (c *cancelReadCloser) Close() error {
 	c.stop() // unregister AfterFunc

@@ -4,8 +4,204 @@ package types
 
 import (
 	"fmt"
+	"github.com/aws/aws-sdk-go-v2/service/ecrpublic/schemas"
 	smithy "github.com/aws/smithy-go"
 )
+
+// One of the specified repositories is already associated with another
+// repository. A repository can have only one associated repository. Use
+// DisassociateRepositories to remove the existing association, then try again.
+type AssociationAlreadyExistsException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *AssociationAlreadyExistsException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *AssociationAlreadyExistsException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *AssociationAlreadyExistsException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "AssociationAlreadyExistsException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *AssociationAlreadyExistsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *AssociationAlreadyExistsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AssociationAlreadyExistsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AssociationAlreadyExistsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.AssociationAlreadyExistsException_message, *v.Message)
+	}
+}
+func (v *AssociationAlreadyExistsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AssociationAlreadyExistsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AssociationAlreadyExistsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.AssociationAlreadyExistsException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The specified repositories aren't associated. Check the repository names and
+// types, and use DescribePremiumRepositories or DescribeRepositories to check the
+// current association.
+type AssociationNotFoundException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *AssociationNotFoundException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *AssociationNotFoundException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *AssociationNotFoundException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "AssociationNotFoundException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *AssociationNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *AssociationNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AssociationNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AssociationNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.AssociationNotFoundException_message, *v.Message)
+	}
+}
+func (v *AssociationNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AssociationNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AssociationNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.AssociationNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// Another operation is in progress on the same resource. Wait and then retry the
+// request.
+type ConflictException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *ConflictException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *ConflictException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *ConflictException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "ConflictException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *ConflictException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ConflictException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ConflictException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ConflictException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ConflictException_message, *v.Message)
+	}
+}
+func (v *ConflictException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ConflictException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ConflictException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ConflictException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// You can't delete this image directly because the premium repository is no
+// longer in the DRAFT state. To remove the image, use SetImageStatus to deprecate
+// it.
+type DeletionNotAllowedException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *DeletionNotAllowedException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *DeletionNotAllowedException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *DeletionNotAllowedException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "DeletionNotAllowedException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *DeletionNotAllowedException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *DeletionNotAllowedException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.DeletionNotAllowedException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *DeletionNotAllowedException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.DeletionNotAllowedException_message, *v.Message)
+	}
+}
+func (v *DeletionNotAllowedException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.DeletionNotAllowedException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.DeletionNotAllowedException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.DeletionNotAllowedException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified layer upload doesn't contain any layer parts.
 type EmptyUploadException struct {
@@ -32,6 +228,78 @@ func (e *EmptyUploadException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *EmptyUploadException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *EmptyUploadException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EmptyUploadException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EmptyUploadException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.EmptyUploadException_message, *v.Message)
+	}
+}
+func (v *EmptyUploadException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EmptyUploadException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EmptyUploadException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.EmptyUploadException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// You don't have an active Amazon Web Services Marketplace entitlement for the
+// specified premium repository, the repository doesn't exist, or the repository
+// isn't available yet. Check the registry alias and repository name, and use
+// DescribeEntitledRepositories to list the premium repositories that you're
+// entitled to.
+type EntitlementNotFoundException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *EntitlementNotFoundException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *EntitlementNotFoundException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *EntitlementNotFoundException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "EntitlementNotFoundException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *EntitlementNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *EntitlementNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EntitlementNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EntitlementNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.EntitlementNotFoundException_message, *v.Message)
+	}
+}
+func (v *EntitlementNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EntitlementNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EntitlementNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.EntitlementNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified image has already been pushed, and there were no changes to the
 // manifest or image tag after the last push.
@@ -59,6 +327,27 @@ func (e *ImageAlreadyExistsException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ImageAlreadyExistsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ImageAlreadyExistsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageAlreadyExistsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageAlreadyExistsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ImageAlreadyExistsException_message, *v.Message)
+	}
+}
+func (v *ImageAlreadyExistsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageAlreadyExistsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageAlreadyExistsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ImageAlreadyExistsException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified image digest doesn't match the digest that Amazon ECR calculated
 // for the image.
@@ -86,8 +375,32 @@ func (e *ImageDigestDoesNotMatchException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ImageDigestDoesNotMatchException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ImageDigestDoesNotMatchException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageDigestDoesNotMatchException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The image requested doesn't exist in the specified repository.
+func (v *ImageDigestDoesNotMatchException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ImageDigestDoesNotMatchException_message, *v.Message)
+	}
+}
+func (v *ImageDigestDoesNotMatchException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageDigestDoesNotMatchException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageDigestDoesNotMatchException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ImageDigestDoesNotMatchException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The image requested doesn't exist in the specified repository. Check the image
+// tag or digest. To list the images in a repository, use DescribeImages or
+// DescribeImageTags , or for a premium repository that you're entitled to,
+// DescribeEntitledImages or DescribeEntitledImageTags .
 type ImageNotFoundException struct {
 	Message *string
 
@@ -112,6 +425,27 @@ func (e *ImageNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ImageNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ImageNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ImageNotFoundException_message, *v.Message)
+	}
+}
+func (v *ImageNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ImageNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified image is tagged with a tag that already exists. The repository is
 // configured for tag immutability.
@@ -139,6 +473,27 @@ func (e *ImageTagAlreadyExistsException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ImageTagAlreadyExistsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ImageTagAlreadyExistsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ImageTagAlreadyExistsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ImageTagAlreadyExistsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ImageTagAlreadyExistsException_message, *v.Message)
+	}
+}
+func (v *ImageTagAlreadyExistsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ImageTagAlreadyExistsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ImageTagAlreadyExistsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ImageTagAlreadyExistsException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The layer digest calculation performed by Amazon ECR when the image layer
 // doesn't match the digest specified.
@@ -166,6 +521,27 @@ func (e *InvalidLayerException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidLayerException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *InvalidLayerException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidLayerException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidLayerException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidLayerException_message, *v.Message)
+	}
+}
+func (v *InvalidLayerException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidLayerException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidLayerException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidLayerException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The layer part size isn't valid, or the first byte specified isn't consecutive
 // to the last byte of a previous layer part upload.
@@ -198,6 +574,51 @@ func (e *InvalidLayerPartException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidLayerPartException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *InvalidLayerPartException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidLayerPartException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidLayerPartException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.LastValidByteReceived != nil {
+		s.WriteInt64(schemas.InvalidLayerPartException_lastValidByteReceived, *v.LastValidByteReceived)
+	}
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidLayerPartException_message, *v.Message)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.InvalidLayerPartException_registryId, *v.RegistryId)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.InvalidLayerPartException_repositoryName, *v.RepositoryName)
+	}
+	if v.UploadId != nil {
+		s.WriteString(schemas.InvalidLayerPartException_uploadId, *v.UploadId)
+	}
+}
+func (v *InvalidLayerPartException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidLayerPartException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidLayerPartException_lastValidByteReceived:
+			v.LastValidByteReceived = new(int64)
+			return d.ReadInt64(schemas.InvalidLayerPartException_lastValidByteReceived, v.LastValidByteReceived)
+		case schemas.InvalidLayerPartException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidLayerPartException_message, v.Message)
+		case schemas.InvalidLayerPartException_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.InvalidLayerPartException_registryId, v.RegistryId)
+		case schemas.InvalidLayerPartException_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.InvalidLayerPartException_repositoryName, v.RepositoryName)
+		case schemas.InvalidLayerPartException_uploadId:
+			v.UploadId = new(string)
+			return d.ReadString(schemas.InvalidLayerPartException_uploadId, v.UploadId)
+		}
+		return nil
+	})
+}
 
 // The specified parameter is invalid. Review the available parameters for the API
 // request.
@@ -225,6 +646,27 @@ func (e *InvalidParameterException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidParameterException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *InvalidParameterException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidParameterException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidParameterException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidParameterException_message, *v.Message)
+	}
+}
+func (v *InvalidParameterException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidParameterException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidParameterException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidParameterException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // An invalid parameter has been specified. Tag keys can have a maximum character
 // length of 128 characters, and tag values can have a maximum length of 256
@@ -253,6 +695,27 @@ func (e *InvalidTagParameterException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidTagParameterException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *InvalidTagParameterException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidTagParameterException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidTagParameterException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidTagParameterException_message, *v.Message)
+	}
+}
+func (v *InvalidTagParameterException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidTagParameterException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidTagParameterException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidTagParameterException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The image layer already exists in the associated repository.
 type LayerAlreadyExistsException struct {
@@ -279,6 +742,27 @@ func (e *LayerAlreadyExistsException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *LayerAlreadyExistsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *LayerAlreadyExistsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LayerAlreadyExistsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LayerAlreadyExistsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.LayerAlreadyExistsException_message, *v.Message)
+	}
+}
+func (v *LayerAlreadyExistsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LayerAlreadyExistsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LayerAlreadyExistsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.LayerAlreadyExistsException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // Layer parts must be at least 5 MiB in size.
 type LayerPartTooSmallException struct {
@@ -305,6 +789,27 @@ func (e *LayerPartTooSmallException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *LayerPartTooSmallException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *LayerPartTooSmallException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LayerPartTooSmallException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LayerPartTooSmallException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.LayerPartTooSmallException_message, *v.Message)
+	}
+}
+func (v *LayerPartTooSmallException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LayerPartTooSmallException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LayerPartTooSmallException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.LayerPartTooSmallException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified layers can't be found, or the specified layer isn't valid for
 // this repository.
@@ -332,12 +837,33 @@ func (e *LayersNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *LayersNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *LayersNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LayersNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LayersNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.LayersNotFoundException_message, *v.Message)
+	}
+}
+func (v *LayersNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LayersNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LayersNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.LayersNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The operation didn't succeed because it would have exceeded a service limit for
-// your account. For more information, see [Amazon ECR Service Quotas]in the Amazon Elastic Container
-// Registry User Guide.
+// your account. For more information, see [Amazon ECR Public service quotas]in the Amazon Elastic Container
+// Registry Public User Guide.
 //
-// [Amazon ECR Service Quotas]: https://docs.aws.amazon.com/AmazonECR/latest/userguide/service-quotas.html
+// [Amazon ECR Public service quotas]: https://docs.aws.amazon.com/AmazonECR/latest/public/public-service-quotas.html
 type LimitExceededException struct {
 	Message *string
 
@@ -362,6 +888,75 @@ func (e *LimitExceededException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *LimitExceededException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *LimitExceededException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LimitExceededException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LimitExceededException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.LimitExceededException_message, *v.Message)
+	}
+}
+func (v *LimitExceededException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LimitExceededException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LimitExceededException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.LimitExceededException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The specified publisher report can't be found. Check the report ID, and use
+// ListPublisherReports to list the available reports.
+type PublisherReportNotFoundException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *PublisherReportNotFoundException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *PublisherReportNotFoundException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *PublisherReportNotFoundException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "PublisherReportNotFoundException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *PublisherReportNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *PublisherReportNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.PublisherReportNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *PublisherReportNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.PublisherReportNotFoundException_message, *v.Message)
+	}
+}
+func (v *PublisherReportNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.PublisherReportNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.PublisherReportNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.PublisherReportNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The manifest list is referencing an image that doesn't exist.
 type ReferencedImagesNotFoundException struct {
@@ -388,6 +983,27 @@ func (e *ReferencedImagesNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ReferencedImagesNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ReferencedImagesNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReferencedImagesNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReferencedImagesNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ReferencedImagesNotFoundException_message, *v.Message)
+	}
+}
+func (v *ReferencedImagesNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReferencedImagesNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReferencedImagesNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ReferencedImagesNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The registry doesn't exist.
 type RegistryNotFoundException struct {
@@ -414,8 +1030,30 @@ func (e *RegistryNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *RegistryNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *RegistryNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RegistryNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The specified repository already exists in the specified registry.
+func (v *RegistryNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RegistryNotFoundException_message, *v.Message)
+	}
+}
+func (v *RegistryNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RegistryNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RegistryNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RegistryNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The specified repository already exists in the specified registry. Choose a
+// different repository name, or use the existing repository.
 type RepositoryAlreadyExistsException struct {
 	Message *string
 
@@ -440,8 +1078,30 @@ func (e *RepositoryAlreadyExistsException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *RepositoryAlreadyExistsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *RepositoryAlreadyExistsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryAlreadyExistsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The repository catalog data doesn't exist.
+func (v *RepositoryAlreadyExistsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RepositoryAlreadyExistsException_message, *v.Message)
+	}
+}
+func (v *RepositoryAlreadyExistsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryAlreadyExistsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryAlreadyExistsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RepositoryAlreadyExistsException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The repository catalog data doesn't exist. Use PutRepositoryCatalogData or
+// PutPremiumRepositoryCatalogData to set the catalog data for the repository.
 type RepositoryCatalogDataNotFoundException struct {
 	Message *string
 
@@ -468,9 +1128,32 @@ func (e *RepositoryCatalogDataNotFoundException) ErrorCode() string {
 func (e *RepositoryCatalogDataNotFoundException) ErrorFault() smithy.ErrorFault {
 	return smithy.FaultClient
 }
+func (v *RepositoryCatalogDataNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryCatalogDataNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The specified repository contains images. To delete a repository that contains
-// images, you must force the deletion with the force parameter.
+func (v *RepositoryCatalogDataNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RepositoryCatalogDataNotFoundException_message, *v.Message)
+	}
+}
+func (v *RepositoryCatalogDataNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryCatalogDataNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryCatalogDataNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RepositoryCatalogDataNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The specified repository contains images. Remove the images from the
+// repository, then try again. For a free repository, you can also delete the
+// repository and its images with the force parameter of DeleteRepository .
+// DeletePremiumRepository doesn't support force .
 type RepositoryNotEmptyException struct {
 	Message *string
 
@@ -495,6 +1178,27 @@ func (e *RepositoryNotEmptyException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *RepositoryNotEmptyException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *RepositoryNotEmptyException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryNotEmptyException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RepositoryNotEmptyException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RepositoryNotEmptyException_message, *v.Message)
+	}
+}
+func (v *RepositoryNotEmptyException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryNotEmptyException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryNotEmptyException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RepositoryNotEmptyException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified repository can't be found. Check the spelling of the specified
 // repository and ensure that you're performing operations on the correct registry.
@@ -522,9 +1226,31 @@ func (e *RepositoryNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *RepositoryNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *RepositoryNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RepositoryNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RepositoryNotFoundException_message, *v.Message)
+	}
+}
+func (v *RepositoryNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RepositoryNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified repository and registry combination doesn't have an associated
-// repository policy.
+// repository policy. Use SetRepositoryPolicy or SetPremiumRepositoryPolicy to set
+// a policy on the repository.
 type RepositoryPolicyNotFoundException struct {
 	Message *string
 
@@ -549,8 +1275,78 @@ func (e *RepositoryPolicyNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *RepositoryPolicyNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *RepositoryPolicyNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RepositoryPolicyNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// These errors are usually caused by a server-side issue.
+func (v *RepositoryPolicyNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.RepositoryPolicyNotFoundException_message, *v.Message)
+	}
+}
+func (v *RepositoryPolicyNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RepositoryPolicyNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RepositoryPolicyNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.RepositoryPolicyNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The specified image scan can't be found. Make sure that the image has been
+// scanned.
+type ScanNotFoundException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *ScanNotFoundException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *ScanNotFoundException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *ScanNotFoundException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "ScanNotFoundException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *ScanNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ScanNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ScanNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ScanNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ScanNotFoundException_message, *v.Message)
+	}
+}
+func (v *ScanNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ScanNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ScanNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ScanNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// These errors are usually caused by a server-side issue. Retry the request. If
+// it continues to fail, contact Amazon Web Services Support.
 type ServerException struct {
 	Message *string
 
@@ -575,9 +1371,31 @@ func (e *ServerException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ServerException) ErrorFault() smithy.ErrorFault { return smithy.FaultServer }
+func (v *ServerException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ServerException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The list of tags on the repository is over the limit. The maximum number of
-// tags that can be applied to a repository is 50.
+func (v *ServerException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ServerException_message, *v.Message)
+	}
+}
+func (v *ServerException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ServerException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ServerException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ServerException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The list of tags on the repository is over the limit. A repository can have up
+// to 50 tags. Remove tags with UntagResource , or specify fewer tags, then try
+// again.
 type TooManyTagsException struct {
 	Message *string
 
@@ -602,8 +1420,31 @@ func (e *TooManyTagsException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *TooManyTagsException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *TooManyTagsException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.TooManyTagsException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
 
-// The action isn't supported in this Region.
+func (v *TooManyTagsException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.TooManyTagsException_message, *v.Message)
+	}
+}
+func (v *TooManyTagsException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.TooManyTagsException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.TooManyTagsException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.TooManyTagsException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// The action isn't supported in this Region. Check that the action is available
+// in the Amazon Web Services Region that you're using, and try again in a
+// supported Region.
 type UnsupportedCommandException struct {
 	Message *string
 
@@ -628,6 +1469,27 @@ func (e *UnsupportedCommandException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *UnsupportedCommandException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *UnsupportedCommandException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UnsupportedCommandException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UnsupportedCommandException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.UnsupportedCommandException_message, *v.Message)
+	}
+}
+func (v *UnsupportedCommandException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.UnsupportedCommandException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.UnsupportedCommandException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.UnsupportedCommandException_message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The upload can't be found, or the specified upload ID isn't valid for this
 // repository.
@@ -655,3 +1517,72 @@ func (e *UploadNotFoundException) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *UploadNotFoundException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *UploadNotFoundException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UploadNotFoundException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UploadNotFoundException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.UploadNotFoundException_message, *v.Message)
+	}
+}
+func (v *UploadNotFoundException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.UploadNotFoundException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.UploadNotFoundException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.UploadNotFoundException_message, v.Message)
+		}
+		return nil
+	})
+}
+
+// There was an error validating the request. Check the request parameters and try
+// again.
+type ValidationException struct {
+	Message *string
+
+	ErrorCodeOverride *string
+
+	noSmithyDocumentSerde
+}
+
+func (e *ValidationException) Error() string {
+	return fmt.Sprintf("%s: %s", e.ErrorCode(), e.ErrorMessage())
+}
+func (e *ValidationException) ErrorMessage() string {
+	if e.Message == nil {
+		return ""
+	}
+	return *e.Message
+}
+func (e *ValidationException) ErrorCode() string {
+	if e == nil || e.ErrorCodeOverride == nil {
+		return "ValidationException"
+	}
+	return *e.ErrorCodeOverride
+}
+func (e *ValidationException) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+func (v *ValidationException) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ValidationException)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ValidationException) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ValidationException_message, *v.Message)
+	}
+}
+func (v *ValidationException) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ValidationException, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ValidationException_message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ValidationException_message, v.Message)
+		}
+		return nil
+	})
+}

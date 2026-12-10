@@ -5,13 +5,16 @@ import (
 	"crypto"
 	"crypto/dsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/asn1"
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"time"
 )
 
@@ -48,6 +51,23 @@ type SignerInfoConfig struct {
 	ExtraSignedAttributes   []Attribute
 	ExtraUnsignedAttributes []Attribute
 	SkipCertificates        bool
+	// SkipSigningTime omits the signing-time signed attribute, dropping any
+	// signing-time entry found in ExtraSignedAttributes, as required by
+	// ETSI EN 319 142-1. Otherwise, the first explicit signing-time entry
+	// replaces the default and any additional entries are ignored.
+	SkipSigningTime bool
+}
+
+// SignatureAlgorithmSigner is a crypto.Signer that tells which signature
+// algorithm it signs with. A signer whose X509SignatureAlgorithm is
+// SHA256WithRSAPSS, SHA384WithRSAPSS or SHA512WithRSAPSS, such as an RSA key
+// in an HSM that only signs RSASSA-PSS, signs and is declared as
+// id-RSASSA-PSS: MGF1 over the digest algorithm and a salt as long as its
+// hash (RFC 4056). Its hash must match the digest algorithm. Any other
+// signer with an RSA key signs PKCS #1 v1.5.
+type SignatureAlgorithmSigner interface {
+	crypto.Signer
+	X509SignatureAlgorithm() x509.SignatureAlgorithm
 }
 
 type signedData struct {
@@ -67,6 +87,23 @@ type signerInfo struct {
 	DigestEncryptionAlgorithm pkix.AlgorithmIdentifier
 	EncryptedDigest           []byte
 	UnauthenticatedAttributes []attribute `asn1:"optional,omitempty,tag:1"`
+}
+
+type cmsSigningMode uint8
+
+const (
+	cmsSigningModePreHashed cmsSigningMode = iota
+	cmsSigningModeDSA
+	cmsSigningModeEd25519
+	cmsSigningModeMLDSA
+	cmsSigningModeRSAPSS
+)
+
+type cmsSignerAlgorithm struct {
+	digestOID           asn1.ObjectIdentifier
+	signatureOID        asn1.ObjectIdentifier
+	mode                cmsSigningMode
+	signatureParameters asn1.RawValue
 }
 
 type attribute struct {
@@ -128,7 +165,14 @@ func (sd *SignedData) AddSigner(ee *x509.Certificate, keyOrSigner interface{}, c
 //
 // The signature algorithm used to hash the data is the one of the end-entity
 // certificate. The signer can be either a crypto.Signer or crypto.PrivateKey.
+// When the end-entity certificate has an RSA key, a signature that does not
+// verify against it under the scheme pkcs7 asked the signer for returns an
+// error.
 func (sd *SignedData) AddSignerChain(ee *x509.Certificate, keyOrSigner interface{}, parents []*x509.Certificate, config SignerInfoConfig) error {
+	algorithm, err := getCMSSignerAlgorithm(keyOrSigner, sd.digestOid, nil)
+	if err != nil {
+		return err
+	}
 	// Following RFC 2315, 9.2 SignerInfo type, the distinguished name of
 	// the issuer of the end-entity signer is stored in the issuerAndSerialNumber
 	// section of the SignedData.SignerInfo, alongside the serial number of
@@ -146,25 +190,31 @@ func (sd *SignedData) AddSignerChain(ee *x509.Certificate, keyOrSigner interface
 		// the first parent is the issuer
 		ias.IssuerName = asn1.RawValue{FullBytes: parents[0].RawSubject}
 	}
-	sd.sd.DigestAlgorithmIdentifiers = append(sd.sd.DigestAlgorithmIdentifiers,
-		pkix.AlgorithmIdentifier{Algorithm: sd.digestOid},
-	)
-	hash, err := getHashForOID(sd.digestOid)
+	hash, err := getHashForOID(algorithm.digestOID)
 	if err != nil {
 		return err
 	}
 	h := hash.New()
 	h.Write(sd.data)
 	sd.messageDigest = h.Sum(nil)
-	encryptionOid, err := getOIDForEncryptionAlgorithm(keyOrSigner, sd.digestOid)
-	if err != nil {
-		return err
-	}
 	attrs := &attributes{}
 	attrs.Add(OIDAttributeContentType, sd.sd.ContentInfo.ContentType)
 	attrs.Add(OIDAttributeMessageDigest, sd.messageDigest)
-	attrs.Add(OIDAttributeSigningTime, time.Now().UTC())
+	hasExplicitSigningTime := slices.ContainsFunc(
+		config.ExtraSignedAttributes,
+		func(attr Attribute) bool { return attr.Type.Equal(OIDAttributeSigningTime) },
+	)
+	if !config.SkipSigningTime && !hasExplicitSigningTime {
+		attrs.Add(OIDAttributeSigningTime, time.Now().UTC())
+	}
+	addedExplicitSigningTime := false
 	for _, attr := range config.ExtraSignedAttributes {
+		if attr.Type.Equal(OIDAttributeSigningTime) {
+			if config.SkipSigningTime || addedExplicitSigningTime {
+				continue
+			}
+			addedExplicitSigningTime = true
+		}
 		attrs.Add(attr.Type, attr.Value)
 	}
 	finalAttrs, err := attrs.ForMarshalling()
@@ -180,15 +230,22 @@ func (sd *SignedData) AddSignerChain(ee *x509.Certificate, keyOrSigner interface
 		return err
 	}
 	// create signature of signed attributes
-	signature, err := signAttributes(finalAttrs, keyOrSigner, hash)
+	attrBytes, err := marshalAttributes(finalAttrs)
 	if err != nil {
+		return err
+	}
+	signature, err := algorithm.sign(keyOrSigner, attrBytes, hash)
+	if err != nil {
+		return err
+	}
+	if err := algorithm.checkRSASignature(ee, attrBytes, hash, signature); err != nil {
 		return err
 	}
 	signerInfo := signerInfo{
 		AuthenticatedAttributes:   finalAttrs,
 		UnauthenticatedAttributes: finalUnsignedAttrs,
-		DigestAlgorithm:           pkix.AlgorithmIdentifier{Algorithm: sd.digestOid},
-		DigestEncryptionAlgorithm: pkix.AlgorithmIdentifier{Algorithm: encryptionOid},
+		DigestAlgorithm:           pkix.AlgorithmIdentifier{Algorithm: algorithm.digestOID},
+		DigestEncryptionAlgorithm: pkix.AlgorithmIdentifier{Algorithm: algorithm.signatureOID, Parameters: algorithm.signatureParameters},
 		IssuerAndSerialNumber:     ias,
 		EncryptedDigest:           signature,
 		Version:                   1,
@@ -199,6 +256,7 @@ func (sd *SignedData) AddSignerChain(ee *x509.Certificate, keyOrSigner interface
 			sd.certs = append(sd.certs, parents...)
 		}
 	}
+	sd.sd.DigestAlgorithmIdentifiers = append(sd.sd.DigestAlgorithmIdentifiers, pkix.AlgorithmIdentifier{Algorithm: algorithm.digestOID})
 	sd.sd.SignerInfos = append(sd.sd.SignerInfos, signerInfo)
 	return nil
 }
@@ -210,10 +268,15 @@ func (sd *SignedData) AddSignerChain(ee *x509.Certificate, keyOrSigner interface
 // This function is needed to sign old Android APKs, something you probably
 // shouldn't do unless you're maintaining backward compatibility for old
 // applications. The signer can be either a crypto.Signer or crypto.PrivateKey.
+// When the end-entity certificate has an RSA key, a signature that does not
+// verify against it under the scheme pkcs7 asked the signer for returns an
+// error.
 func (sd *SignedData) SignWithoutAttr(ee *x509.Certificate, keyOrSigner interface{}, config SignerInfoConfig) error {
-	var signature []byte
-	sd.sd.DigestAlgorithmIdentifiers = append(sd.sd.DigestAlgorithmIdentifiers, pkix.AlgorithmIdentifier{Algorithm: sd.digestOid})
-	hash, err := getHashForOID(sd.digestOid)
+	algorithm, err := getCMSSignerAlgorithm(keyOrSigner, sd.digestOid, sd.encryptionOid)
+	if err != nil {
+		return err
+	}
+	hash, err := getHashForOID(algorithm.digestOID)
 	if err != nil {
 		return err
 	}
@@ -221,57 +284,28 @@ func (sd *SignedData) SignWithoutAttr(ee *x509.Certificate, keyOrSigner interfac
 	h.Write(sd.data)
 	sd.messageDigest = h.Sum(nil)
 
-	switch pkey := keyOrSigner.(type) {
-	case *dsa.PrivateKey:
-		// dsa doesn't implement crypto.Signer so we make a special case
-		// https://github.com/golang/go/issues/27889
-		r, s, err := dsa.Sign(rand.Reader, pkey, sd.messageDigest)
-		if err != nil {
-			return err
-		}
-		signature, err = asn1.Marshal(dsaSignature{r, s})
-		if err != nil {
-			return err
-		}
-	default:
-		signer, ok := keyOrSigner.(crypto.Signer)
-		if !ok {
-			return errors.New("pkcs7: private key does not implement crypto.Signer")
-		}
-
-		// special case for Ed25519, which hashes as part of the signing algorithm
-		_, ok = signer.Public().(ed25519.PublicKey)
-		if ok {
-			signature, err = signer.Sign(rand.Reader, sd.data, crypto.Hash(0))
-		} else {
-			signature, err = signer.Sign(rand.Reader, sd.messageDigest, hash)
-			if err != nil {
-				return err
-			}
-		}
+	signature, err := algorithm.sign(keyOrSigner, sd.data, hash)
+	if err != nil {
+		return err
+	}
+	if err := algorithm.checkRSASignature(ee, sd.data, hash, signature); err != nil {
+		return err
 	}
 
 	var ias issuerAndSerial
 	ias.SerialNumber = ee.SerialNumber
 	// no parent, the issue is the end-entity cert itself
 	ias.IssuerName = asn1.RawValue{FullBytes: ee.RawIssuer}
-	if sd.encryptionOid == nil {
-		// if the encryption algorithm wasn't set by SetEncryptionAlgorithm,
-		// infer it from the digest algorithm
-		sd.encryptionOid, err = getOIDForEncryptionAlgorithm(keyOrSigner, sd.digestOid)
-	}
-	if err != nil {
-		return err
-	}
 	signerInfo := signerInfo{
-		DigestAlgorithm:           pkix.AlgorithmIdentifier{Algorithm: sd.digestOid},
-		DigestEncryptionAlgorithm: pkix.AlgorithmIdentifier{Algorithm: sd.encryptionOid},
+		DigestAlgorithm:           pkix.AlgorithmIdentifier{Algorithm: algorithm.digestOID},
+		DigestEncryptionAlgorithm: pkix.AlgorithmIdentifier{Algorithm: algorithm.signatureOID, Parameters: algorithm.signatureParameters},
 		IssuerAndSerialNumber:     ias,
 		EncryptedDigest:           signature,
 		Version:                   1,
 	}
 	// create signature of signed attributes
 	sd.certs = append(sd.certs, ee)
+	sd.sd.DigestAlgorithmIdentifiers = append(sd.sd.DigestAlgorithmIdentifiers, pkix.AlgorithmIdentifier{Algorithm: algorithm.digestOID})
 	sd.sd.SignerInfos = append(sd.sd.SignerInfos, signerInfo)
 	return nil
 }
@@ -371,39 +405,151 @@ func cert2issuerAndSerial(cert *x509.Certificate) issuerAndSerial {
 	return ias
 }
 
-// signs the DER encoded form of the attributes with the private key
-func signAttributes(attrs []attribute, keyOrSigner interface{}, digestAlg crypto.Hash) ([]byte, error) {
-	attrBytes, err := marshalAttributes(attrs)
-	if err != nil {
-		return nil, err
+func getCMSSignerAlgorithm(keyOrSigner interface{}, digestOID, configuredSignatureOID asn1.ObjectIdentifier) (cmsSignerAlgorithm, error) {
+	if _, ok := keyOrSigner.(*dsa.PrivateKey); ok {
+		signatureOID, err := getOIDForEncryptionAlgorithm(keyOrSigner, digestOID)
+		return cmsSignerAlgorithm{digestOID: digestOID, signatureOID: signatureOID, mode: cmsSigningModeDSA}, err
 	}
-	h := digestAlg.New()
-	h.Write(attrBytes)
-	hash := h.Sum(nil)
 
-	// dsa doesn't implement crypto.Signer so we make a special case
-	// https://github.com/golang/go/issues/27889
-	switch pkey := keyOrSigner.(type) {
-	case *dsa.PrivateKey:
-		r, s, err := dsa.Sign(rand.Reader, pkey, hash)
+	signer, ok := keyOrSigner.(crypto.Signer)
+	if !ok {
+		return cmsSignerAlgorithm{}, errors.New("pkcs7: private key does not implement crypto.Signer")
+	}
+	if algorithm, ok := mlDSAAlgorithmForPublicKey(signer.Public()); ok {
+		return cmsSignerAlgorithm{digestOID: OIDDigestAlgorithmSHA512, signatureOID: algorithm.oid, mode: cmsSigningModeMLDSA}, nil
+	}
+
+	if pssHash, pssDigestOID, ok := rsaPSSHash(signer); ok {
+		// Verify needs the digest algorithm to be the plain SHA-2 OID of the
+		// RSASSA-PSS hash, so an ECDSA alias such as
+		// OIDDigestAlgorithmECDSASHA256 does not do.
+		if !digestOID.Equal(pssDigestOID) {
+			return cmsSignerAlgorithm{}, fmt.Errorf("pkcs7: signer signs RSASSA-PSS with %s, which needs digest algorithm %q, not %q", pssHash, pssDigestOID.String(), digestOID.String())
+		}
+		if _, ok := signer.Public().(*rsa.PublicKey); !ok {
+			return cmsSignerAlgorithm{}, fmt.Errorf("pkcs7: RSASSA-PSS needs an RSA key, got %T", signer.Public())
+		}
+		parameters, err := marshalRSAPSSParameters(digestOID, pssHash)
+		if err != nil {
+			return cmsSignerAlgorithm{}, err
+		}
+		return cmsSignerAlgorithm{digestOID: digestOID, signatureOID: OIDEncryptionAlgorithmRSAPSS, mode: cmsSigningModeRSAPSS, signatureParameters: parameters}, nil
+	}
+
+	signatureOID := configuredSignatureOID
+	if signatureOID == nil {
+		var err error
+		signatureOID, err = getOIDForEncryptionAlgorithm(keyOrSigner, digestOID)
+		if err != nil {
+			return cmsSignerAlgorithm{}, err
+		}
+	}
+	mode := cmsSigningModePreHashed
+	if _, ok := signer.Public().(ed25519.PublicKey); ok {
+		mode = cmsSigningModeEd25519
+	}
+	return cmsSignerAlgorithm{digestOID: digestOID, signatureOID: signatureOID, mode: mode}, nil
+}
+
+// rsaPSSHash returns the hash of a SignatureAlgorithmSigner that signs
+// RSASSA-PSS and the digest algorithm OID of that hash, and false for any
+// other signer.
+func rsaPSSHash(signer crypto.Signer) (crypto.Hash, asn1.ObjectIdentifier, bool) {
+	algorithmSigner, ok := signer.(SignatureAlgorithmSigner)
+	if !ok {
+		return 0, nil, false
+	}
+	switch algorithmSigner.X509SignatureAlgorithm() {
+	case x509.SHA256WithRSAPSS:
+		return crypto.SHA256, OIDDigestAlgorithmSHA256, true
+	case x509.SHA384WithRSAPSS:
+		return crypto.SHA384, OIDDigestAlgorithmSHA384, true
+	case x509.SHA512WithRSAPSS:
+		return crypto.SHA512, OIDDigestAlgorithmSHA512, true
+	default:
+		return 0, nil, false
+	}
+}
+
+// marshalRSAPSSParameters encodes the RSASSA-PSS-params for the digest
+// algorithm and its hash: MGF1 over the same hash and a salt as long as its
+// output.
+func marshalRSAPSSParameters(digestOID asn1.ObjectIdentifier, hash crypto.Hash) (asn1.RawValue, error) {
+	hashAlgorithm := pkix.AlgorithmIdentifier{Algorithm: digestOID, Parameters: asn1.NullRawValue}
+	mgfParameters, err := asn1.Marshal(hashAlgorithm)
+	if err != nil {
+		return asn1.RawValue{}, err
+	}
+	parameters, err := asn1.Marshal(pssParameters{
+		Hash:         hashAlgorithm,
+		MGF:          pkix.AlgorithmIdentifier{Algorithm: OIDMaskGenerationFunctionMGF1, Parameters: asn1.RawValue{FullBytes: mgfParameters}},
+		SaltLength:   hash.Size(),
+		TrailerField: 1,
+	})
+	if err != nil {
+		return asn1.RawValue{}, err
+	}
+	return asn1.RawValue{FullBytes: parameters}, nil
+}
+
+func (algorithm cmsSignerAlgorithm) sign(keyOrSigner interface{}, data []byte, digestAlg crypto.Hash) ([]byte, error) {
+	if algorithm.mode == cmsSigningModeDSA {
+		pkey := keyOrSigner.(*dsa.PrivateKey)
+		h := digestAlg.New()
+		h.Write(data)
+		r, s, err := dsa.Sign(rand.Reader, pkey, h.Sum(nil))
 		if err != nil {
 			return nil, err
 		}
 		return asn1.Marshal(dsaSignature{r, s})
 	}
 
-	signer, ok := keyOrSigner.(crypto.Signer)
+	signer := keyOrSigner.(crypto.Signer)
+	switch algorithm.mode {
+	case cmsSigningModeEd25519:
+		return signer.Sign(rand.Reader, data, crypto.Hash(0))
+	case cmsSigningModeMLDSA:
+		return signer.Sign(rand.Reader, data, &mldsa.Options{})
+	case cmsSigningModeRSAPSS:
+		return crypto.SignMessage(signer, rand.Reader, data, &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: digestAlg})
+	default:
+		// crypto.SignMessage hands a crypto.MessageSigner the data itself and
+		// hashes it for any other signer, so a signer that hashes on its own
+		// (an HSM or remote signing service) does not sign a hash of the hash.
+		return crypto.SignMessage(signer, rand.Reader, data, digestAlg)
+	}
+}
+
+// checkRSASignature verifies a signature against the certificate's RSA key,
+// as RSASSA-PSS in RSASSA-PSS mode and as PKCS #1 v1.5 otherwise. A signer
+// that signs with the other scheme, such as an HSM that only signs RSASSA-PSS
+// behind a signer that does not implement SignatureAlgorithmSigner, then fails
+// here instead of producing a SignerInfo that does not verify. It skips
+// certificates without an RSA key, and it does not compare the mode with the
+// signature algorithm the SignerInfo declares.
+//
+// Only a signature that does not verify fails. A key that crypto/rsa refuses
+// to verify with, such as one below 1024 bits or one FIPS 140-only mode does
+// not allow, passes, since an external signer may still sign with it.
+func (algorithm cmsSignerAlgorithm) checkRSASignature(ee *x509.Certificate, data []byte, hash crypto.Hash, signature []byte) error {
+	publicKey, ok := ee.PublicKey.(*rsa.PublicKey)
 	if !ok {
-		return nil, errors.New("pkcs7: private key does not implement crypto.Signer")
+		return nil
 	}
-
-	// special case for Ed25519, which hashes as part of the signing algorithm
-	_, ok = signer.Public().(ed25519.PublicKey)
-	if ok {
-		return signer.Sign(rand.Reader, attrBytes, crypto.Hash(0))
+	h := hash.New()
+	h.Write(data)
+	digest := h.Sum(nil)
+	switch algorithm.mode {
+	case cmsSigningModeRSAPSS:
+		if err := rsa.VerifyPSS(publicKey, hash, digest, signature, &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash}); errors.Is(err, rsa.ErrVerification) {
+			return fmt.Errorf("pkcs7: signature does not verify as RSASSA-PSS with %s and a salt as long as its hash: %w", hash, err)
+		}
+	case cmsSigningModePreHashed:
+		if err := rsa.VerifyPKCS1v15(publicKey, hash, digest, signature); errors.Is(err, rsa.ErrVerification) {
+			return fmt.Errorf("pkcs7: signature does not verify as PKCS #1 v1.5 with %s: %w", hash, err)
+		}
 	}
-
-	return signer.Sign(rand.Reader, hash, digestAlg)
+	return nil
 }
 
 type dsaSignature struct {

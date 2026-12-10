@@ -4,10 +4,9 @@ package ecr
 
 import (
 	"context"
-	"fmt"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
+	"github.com/aws/aws-sdk-go-v2/service/ecr/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"time"
 )
 
@@ -36,11 +35,17 @@ type UpdatePullThroughCacheRuleInput struct {
 
 	// The Amazon Resource Name (ARN) of the Amazon Web Services Secrets Manager
 	// secret that identifies the credentials to authenticate to the upstream registry.
+	// You can't use this parameter with the Amazon ECR Public Premium upstream
+	// registry.
 	CredentialArn *string
 
-	// Amazon Resource Name (ARN) of the IAM role to be assumed by Amazon ECR to
-	// authenticate to the ECR upstream registry. This role must be in the same account
-	// as the registry that you are configuring.
+	// The Amazon Resource Name (ARN) of the IAM role that Amazon ECR assumes to
+	// authenticate to the upstream registry. This role must be in the same account as
+	// the registry that you are configuring.
+	//
+	// For an Amazon ECR Public Premium upstream registry, specify this role together
+	// with upstreamRoleArn . If you specify neither role, Amazon ECR uses its
+	// service-linked role.
 	CustomRoleArn *string
 
 	// The Amazon Web Services account ID associated with the registry associated with
@@ -48,7 +53,38 @@ type UpdatePullThroughCacheRuleInput struct {
 	// registry is assumed.
 	RegistryId *string
 
+	// The Amazon Resource Name (ARN) of the IAM role in the aws partition that Amazon
+	// ECR assumes through customRoleArn to authenticate to the Amazon ECR Public
+	// Premium upstream registry. You can use this parameter only for the Amazon ECR
+	// Public Premium upstream registry, and it requires customRoleArn . If you omit
+	// both customRoleArn and upstreamRoleArn , Amazon ECR uses its service-linked role.
+	UpstreamRoleArn *string
+
 	noSmithyDocumentSerde
+}
+
+func (v *UpdatePullThroughCacheRuleInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UpdatePullThroughCacheRuleRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UpdatePullThroughCacheRuleInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CredentialArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleRequest_credentialArn, *v.CredentialArn)
+	}
+	if v.CustomRoleArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleRequest_customRoleArn, *v.CustomRoleArn)
+	}
+	if v.EcrRepositoryPrefix != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleRequest_ecrRepositoryPrefix, *v.EcrRepositoryPrefix)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleRequest_registryId, *v.RegistryId)
+	}
+	if v.UpstreamRoleArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleRequest_upstreamRoleArn, *v.UpstreamRoleArn)
+	}
 }
 
 type UpdatePullThroughCacheRuleOutput struct {
@@ -73,83 +109,94 @@ type UpdatePullThroughCacheRuleOutput struct {
 	// The upstream repository prefix associated with the pull through cache rule.
 	UpstreamRepositoryPrefix *string
 
+	// The ARN of the IAM role that Amazon ECR assumes to authenticate to the Amazon
+	// ECR Public Premium upstream registry.
+	UpstreamRoleArn *string
+
 	// Metadata pertaining to the operation's result.
 	ResultMetadata middleware.Metadata
 
 	noSmithyDocumentSerde
 }
 
+func (v *UpdatePullThroughCacheRuleOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UpdatePullThroughCacheRuleResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UpdatePullThroughCacheRuleOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CredentialArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_credentialArn, *v.CredentialArn)
+	}
+	if v.CustomRoleArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_customRoleArn, *v.CustomRoleArn)
+	}
+	if v.EcrRepositoryPrefix != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_ecrRepositoryPrefix, *v.EcrRepositoryPrefix)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_registryId, *v.RegistryId)
+	}
+	if v.UpdatedAt != nil {
+		s.WriteTime(schemas.UpdatePullThroughCacheRuleResponse_updatedAt, *v.UpdatedAt)
+	}
+	if v.UpstreamRepositoryPrefix != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_upstreamRepositoryPrefix, *v.UpstreamRepositoryPrefix)
+	}
+	if v.UpstreamRoleArn != nil {
+		s.WriteString(schemas.UpdatePullThroughCacheRuleResponse_upstreamRoleArn, *v.UpstreamRoleArn)
+	}
+}
+func (v *UpdatePullThroughCacheRuleOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.UpdatePullThroughCacheRuleResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.UpdatePullThroughCacheRuleResponse_credentialArn:
+			v.CredentialArn = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_credentialArn, v.CredentialArn)
+		case schemas.UpdatePullThroughCacheRuleResponse_customRoleArn:
+			v.CustomRoleArn = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_customRoleArn, v.CustomRoleArn)
+		case schemas.UpdatePullThroughCacheRuleResponse_ecrRepositoryPrefix:
+			v.EcrRepositoryPrefix = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_ecrRepositoryPrefix, v.EcrRepositoryPrefix)
+		case schemas.UpdatePullThroughCacheRuleResponse_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_registryId, v.RegistryId)
+		case schemas.UpdatePullThroughCacheRuleResponse_updatedAt:
+			v.UpdatedAt = new(time.Time)
+			return d.ReadTime(schemas.UpdatePullThroughCacheRuleResponse_updatedAt, v.UpdatedAt)
+		case schemas.UpdatePullThroughCacheRuleResponse_upstreamRepositoryPrefix:
+			v.UpstreamRepositoryPrefix = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_upstreamRepositoryPrefix, v.UpstreamRepositoryPrefix)
+		case schemas.UpdatePullThroughCacheRuleResponse_upstreamRoleArn:
+			v.UpstreamRoleArn = new(string)
+			return d.ReadString(schemas.UpdatePullThroughCacheRuleResponse_upstreamRoleArn, v.UpstreamRoleArn)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationUpdatePullThroughCacheRuleMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	if err := stack.Serialize.Add(&setOperationInputMiddleware{}, middleware.After); err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.UpdatePullThroughCacheRule, schemas.UpdatePullThroughCacheRuleRequest, schemas.UpdatePullThroughCacheRuleResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Serialize.Add(&awsAwsjson11_serializeOpUpdatePullThroughCacheRule{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.UpdatePullThroughCacheRule, schemas.UpdatePullThroughCacheRuleRequest, schemas.UpdatePullThroughCacheRuleResponse), output: &UpdatePullThroughCacheRuleOutput{}}, middleware.After); err != nil {
 		return err
-	}
-	err = stack.Deserialize.Add(&awsAwsjson11_deserializeOpUpdatePullThroughCacheRule{}, middleware.After)
-	if err != nil {
-		return err
-	}
-	if err := addProtocolFinalizerMiddlewares(stack, options, "UpdatePullThroughCacheRule"); err != nil {
-		return fmt.Errorf("add protocol finalizers: %v", err)
 	}
 
-	if err = addlegacyEndpointContextSetter(stack, options); err != nil {
-		return err
-	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = addClientRequestID(stack); err != nil {
-		return err
-	}
-	if err = addComputeContentLength(stack); err != nil {
-		return err
-	}
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
 	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetry(stack, options, c); err != nil {
-		return err
-	}
-	if err = addRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = addRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addSpanRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack, options); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addSetLegacyContextSigningOptionsMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addUserAgentRetryMode(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
 	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpUpdatePullThroughCacheRuleValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opUpdatePullThroughCacheRule(options.Region), middleware.Before); err != nil {
-		return err
-	}
-	if err = addRecursionDetection(stack); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -164,22 +211,8 @@ func (c *Client) addOperationUpdatePullThroughCacheRuleMiddlewares(stack *middle
 	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = addInterceptBeforeRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAttempt(stack, options); err != nil {
-		return err
-	}
 	if err = addInterceptors(stack, options); err != nil {
 		return err
 	}
 	return nil
-}
-
-func newServiceMetadataMiddleware_opUpdatePullThroughCacheRule(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		OperationName: "UpdatePullThroughCacheRule",
-	}
 }

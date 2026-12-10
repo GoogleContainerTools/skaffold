@@ -36,7 +36,12 @@ import (
 	"github.com/google/certificate-transparency-go/x509"
 )
 
-const maxJitter = 250 * time.Millisecond
+const (
+	maxJitter = 250 * time.Millisecond
+	// defaultMaxResponseBodyBytes is the maximum number of bytes read from an
+	// HTTP response body (64 MiB).
+	defaultMaxResponseBodyBytes int64 = 64 << 20
+)
 
 type backoffer interface {
 	// set adjusts/increases the current backoff interval (typically on retryable failure);
@@ -54,13 +59,14 @@ type backoffer interface {
 // JSONClient provides common functionality for interacting with a JSON server
 // that uses cryptographic signatures.
 type JSONClient struct {
-	uri           string                // the base URI of the server. e.g. https://ct.googleapis/pilot
-	httpClient    *http.Client          // used to interact with the server via HTTP
-	Verifier      *ct.SignatureVerifier // nil for no verification (e.g. no public key available)
-	logger        Logger                // interface to use for logging warnings and errors
-	backoff       backoffer             // object used to store and calculate backoff information
-	userAgent     string                // If set, this is sent as the UserAgent header.
-	authorization string                // If set, this is sent as the Authorization header.
+	uri                  string                // the base URI of the server. e.g. https://ct.googleapis/pilot
+	httpClient           *http.Client          // used to interact with the server via HTTP
+	Verifier             *ct.SignatureVerifier // nil for no verification (e.g. no public key available)
+	logger               Logger                // interface to use for logging warnings and errors
+	backoff              backoffer             // object used to store and calculate backoff information
+	userAgent            string                // If set, this is sent as the UserAgent header.
+	authorization        string                // If set, this is sent as the Authorization header.
+	maxResponseBodyBytes int64                 // maximum number of bytes read from an HTTP response body
 }
 
 // Logger is a simple logging interface used to log internal errors and warnings
@@ -125,6 +131,11 @@ func (e RspError) Error() string {
 	return e.Err.Error()
 }
 
+// Unwrap returns the underlying error wrapped by RspError.
+func (e RspError) Unwrap() error {
+	return e.Err
+}
+
 // New constructs a new JSONClient instance, for the given base URI, using the
 // given http.Client object (if provided) and the Options object.
 // If opts does not specify a public key, signatures will not be verified.
@@ -151,19 +162,46 @@ func New(uri string, hc *http.Client, opts Options) (*JSONClient, error) {
 		logger = &basicLogger{}
 	}
 	return &JSONClient{
-		uri:           strings.TrimRight(uri, "/"),
-		httpClient:    hc,
-		Verifier:      verifier,
-		logger:        logger,
-		backoff:       &backoff{},
-		userAgent:     opts.UserAgent,
-		authorization: opts.Authorization,
+		uri:                  strings.TrimRight(uri, "/"),
+		httpClient:           hc,
+		Verifier:             verifier,
+		logger:               logger,
+		backoff:              &backoff{},
+		userAgent:            opts.UserAgent,
+		authorization:        opts.Authorization,
+		maxResponseBodyBytes: defaultMaxResponseBodyBytes,
 	}, nil
 }
 
 // BaseURI returns the base URI that the JSONClient makes queries to.
 func (c *JSONClient) BaseURI() string {
 	return c.uri
+}
+
+// readResponseBody reads and closes the HTTP response body, enforcing the
+// client's response body size limit.
+func (c *JSONClient) readResponseBody(httpRsp *http.Response) ([]byte, error) {
+	limit := c.maxResponseBodyBytes
+	if limit <= 0 {
+		limit = defaultMaxResponseBodyBytes
+	}
+	if httpRsp.ContentLength > limit {
+		_ = httpRsp.Body.Close()
+		return nil, fmt.Errorf("response body size %d exceeds limit of %d bytes", httpRsp.ContentLength, limit)
+	}
+	body, err := io.ReadAll(io.LimitReader(httpRsp.Body, limit+1))
+	if err != nil {
+		_ = httpRsp.Body.Close()
+		return body, fmt.Errorf("failed to read response body: %w", err)
+	}
+	if int64(len(body)) > limit {
+		_ = httpRsp.Body.Close()
+		return nil, fmt.Errorf("response body exceeded limit of %d bytes", limit)
+	}
+	if err := httpRsp.Body.Close(); err != nil {
+		return body, fmt.Errorf("failed to close response body: %w", err)
+	}
+	return body, nil
 }
 
 // GetAndParse makes a HTTP GET call to the given path, and attempts to parse
@@ -196,12 +234,9 @@ func (c *JSONClient) GetAndParse(ctx context.Context, path string, params map[st
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := io.ReadAll(httpRsp.Body)
+	body, err := c.readResponseBody(httpRsp)
 	if err != nil {
-		return nil, nil, RspError{Err: fmt.Errorf("failed to read response body: %w", err), StatusCode: httpRsp.StatusCode, Body: body}
-	}
-	if err := httpRsp.Body.Close(); err != nil {
-		return nil, nil, RspError{Err: fmt.Errorf("failed to close response body: %w", err), StatusCode: httpRsp.StatusCode, Body: body}
+		return nil, nil, RspError{Err: err, StatusCode: httpRsp.StatusCode, Body: body}
 	}
 	if httpRsp.StatusCode != http.StatusOK {
 		return nil, nil, RspError{Err: fmt.Errorf("got HTTP Status %q", httpRsp.Status), StatusCode: httpRsp.StatusCode, Body: body}
@@ -245,13 +280,9 @@ func (c *JSONClient) PostAndParse(ctx context.Context, path string, req, rsp int
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := io.ReadAll(httpRsp.Body)
+	body, err := c.readResponseBody(httpRsp)
 	if err != nil {
-		_ = httpRsp.Body.Close()
-		return nil, nil, err
-	}
-	if err := httpRsp.Body.Close(); err != nil {
-		return nil, nil, err
+		return nil, nil, RspError{StatusCode: httpRsp.StatusCode, Body: body, Err: err}
 	}
 	if httpRsp.Request.Method != http.MethodPost {
 		// https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections#permanent_redirections
@@ -301,6 +332,7 @@ func (c *JSONClient) PostAndParseWithRetry(ctx context.Context, path string, req
 		} else {
 			switch httpRsp.StatusCode {
 			case http.StatusOK:
+				c.backoff.decreaseMultiplier()
 				return httpRsp, body, nil
 			case http.StatusRequestTimeout:
 				// Request timeout, retry immediately
