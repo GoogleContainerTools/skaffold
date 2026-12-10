@@ -55,6 +55,10 @@ func Slice(str string, start, end int) string {
 		str = str[size:]
 	}
 
+	if start > 0 {
+		panic("out of range")
+	}
+
 	if end < 0 {
 		return origin[startPos:]
 	}
@@ -131,8 +135,13 @@ func Insert(dst, src string, index int) string {
 	return Slice(dst, 0, index) + src + Slice(dst, index, -1)
 }
 
-// Scrub scrubs invalid utf8 bytes with repl string.
-// Adjacent invalid bytes are replaced only once.
+// Scrub replaces invalid UTF-8 bytes and valid U+FFFD replacement characters in str with repl.
+// A consecutive run of invalid bytes or U+FFFD characters is replaced only once.
+//
+// Samples:
+//
+//	Scrub("a\uFFFDb", "?")       => "a?b"
+//	Scrub("a\uFFFD\uFFFDb", "?") => "a?b"
 func Scrub(str, repl string) string {
 	var buf *stringBuilder
 	var r rune
@@ -166,7 +175,11 @@ func Scrub(str, repl string) string {
 	}
 
 	if buf != nil {
-		buf.WriteString(origin)
+		if hasError {
+			buf.WriteString(repl)
+		} else {
+			buf.WriteString(origin)
+		}
 		return buf.String()
 	}
 
@@ -177,8 +190,9 @@ func Scrub(str, repl string) string {
 // WordSplit splits a string into words. Returns a slice of words.
 // If there is no word in a string, return nil.
 //
-// Word is defined as a locale dependent string containing alphabetic characters,
-// which may also contain but not start with `'` and `-` characters.
+// A word consists of Unicode letters, excluding Han ideographs.
+// It may also contain ASCII apostrophes and hyphens, but cannot start with them.
+// The classification does not use the system locale.
 func WordSplit(str string) []string {
 	var word string
 	var words []string

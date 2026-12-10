@@ -4,10 +4,10 @@ package ecrpublic
 
 import (
 	"context"
-	"fmt"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
+	"github.com/aws/aws-sdk-go-v2/service/ecrpublic/schemas"
+	"github.com/aws/aws-sdk-go-v2/service/ecrpublic/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Informs Amazon ECR that the image layer upload is complete for a specified
@@ -48,7 +48,8 @@ type CompleteLayerUploadInput struct {
 	// This member is required.
 	RepositoryName *string
 
-	// The upload ID from a previous InitiateLayerUpload operation to associate with the image layer.
+	// The upload ID from a previous InitiateLayerUpload operation to associate with
+	// the image layer.
 	//
 	// This member is required.
 	UploadId *string
@@ -58,7 +59,39 @@ type CompleteLayerUploadInput struct {
 	// default public registry is assumed.
 	RegistryId *string
 
+	// The type of the repository. If you don't specify a type, Amazon ECR uses FREE .
+	// Valid values:
+	//
+	//   - FREE : A free repository.
+	//
+	//   - PREMIUM : A premium repository that holds paid content.
+	RepositoryType types.RepositoryType
+
 	noSmithyDocumentSerde
+}
+
+func (v *CompleteLayerUploadInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CompleteLayerUploadRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CompleteLayerUploadInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.LayerDigests != nil {
+		serializeLayerDigestList(s, schemas.CompleteLayerUploadRequest_layerDigests, v.LayerDigests)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.CompleteLayerUploadRequest_registryId, *v.RegistryId)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.CompleteLayerUploadRequest_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryType != "" {
+		s.WriteString(schemas.CompleteLayerUploadRequest_repositoryType, string(v.RepositoryType))
+	}
+	if v.UploadId != nil {
+		s.WriteString(schemas.CompleteLayerUploadRequest_uploadId, *v.UploadId)
+	}
 }
 
 type CompleteLayerUploadOutput struct {
@@ -72,6 +105,9 @@ type CompleteLayerUploadOutput struct {
 	// The repository name that's associated with the request.
 	RepositoryName *string
 
+	// The type of the repository.
+	RepositoryType types.RepositoryType
+
 	// The upload ID that's associated with the layer.
 	UploadId *string
 
@@ -81,77 +117,76 @@ type CompleteLayerUploadOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *CompleteLayerUploadOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CompleteLayerUploadResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CompleteLayerUploadOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.LayerDigest != nil {
+		s.WriteString(schemas.CompleteLayerUploadResponse_layerDigest, *v.LayerDigest)
+	}
+	if v.RegistryId != nil {
+		s.WriteString(schemas.CompleteLayerUploadResponse_registryId, *v.RegistryId)
+	}
+	if v.RepositoryName != nil {
+		s.WriteString(schemas.CompleteLayerUploadResponse_repositoryName, *v.RepositoryName)
+	}
+	if v.RepositoryType != "" {
+		s.WriteString(schemas.CompleteLayerUploadResponse_repositoryType, string(v.RepositoryType))
+	}
+	if v.UploadId != nil {
+		s.WriteString(schemas.CompleteLayerUploadResponse_uploadId, *v.UploadId)
+	}
+}
+func (v *CompleteLayerUploadOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CompleteLayerUploadResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CompleteLayerUploadResponse_layerDigest:
+			v.LayerDigest = new(string)
+			return d.ReadString(schemas.CompleteLayerUploadResponse_layerDigest, v.LayerDigest)
+		case schemas.CompleteLayerUploadResponse_registryId:
+			v.RegistryId = new(string)
+			return d.ReadString(schemas.CompleteLayerUploadResponse_registryId, v.RegistryId)
+		case schemas.CompleteLayerUploadResponse_repositoryName:
+			v.RepositoryName = new(string)
+			return d.ReadString(schemas.CompleteLayerUploadResponse_repositoryName, v.RepositoryName)
+		case schemas.CompleteLayerUploadResponse_repositoryType:
+			var ev string
+			if err := d.ReadString(schemas.CompleteLayerUploadResponse_repositoryType, &ev); err != nil {
+				return err
+			}
+			v.RepositoryType = types.RepositoryType(ev)
+			return nil
+		case schemas.CompleteLayerUploadResponse_uploadId:
+			v.UploadId = new(string)
+			return d.ReadString(schemas.CompleteLayerUploadResponse_uploadId, v.UploadId)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationCompleteLayerUploadMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	if err := stack.Serialize.Add(&setOperationInputMiddleware{}, middleware.After); err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.CompleteLayerUpload, schemas.CompleteLayerUploadRequest, schemas.CompleteLayerUploadResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Serialize.Add(&awsAwsjson11_serializeOpCompleteLayerUpload{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.CompleteLayerUpload, schemas.CompleteLayerUploadRequest, schemas.CompleteLayerUploadResponse), output: &CompleteLayerUploadOutput{}}, middleware.After); err != nil {
 		return err
-	}
-	err = stack.Deserialize.Add(&awsAwsjson11_deserializeOpCompleteLayerUpload{}, middleware.After)
-	if err != nil {
-		return err
-	}
-	if err := addProtocolFinalizerMiddlewares(stack, options, "CompleteLayerUpload"); err != nil {
-		return fmt.Errorf("add protocol finalizers: %v", err)
 	}
 
-	if err = addlegacyEndpointContextSetter(stack, options); err != nil {
-		return err
-	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = addClientRequestID(stack); err != nil {
-		return err
-	}
-	if err = addComputeContentLength(stack); err != nil {
-		return err
-	}
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
 	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetry(stack, options, c); err != nil {
-		return err
-	}
-	if err = addRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = addRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addSpanRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack, options); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addSetLegacyContextSigningOptionsMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addUserAgentRetryMode(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
 	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpCompleteLayerUploadValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opCompleteLayerUpload(options.Region), middleware.Before); err != nil {
-		return err
-	}
-	if err = addRecursionDetection(stack); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -166,22 +201,8 @@ func (c *Client) addOperationCompleteLayerUploadMiddlewares(stack *middleware.St
 	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = addInterceptBeforeRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAttempt(stack, options); err != nil {
-		return err
-	}
 	if err = addInterceptors(stack, options); err != nil {
 		return err
 	}
 	return nil
-}
-
-func newServiceMetadataMiddleware_opCompleteLayerUpload(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		OperationName: "CompleteLayerUpload",
-	}
 }

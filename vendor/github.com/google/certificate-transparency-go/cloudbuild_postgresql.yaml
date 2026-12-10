@@ -13,6 +13,7 @@ options:
   - GOPROXY=https://proxy.golang.org
   - PROJECT_ROOT=github.com/google/certificate-transparency-go
   - GOPATH=/go
+  - GOTOOLCHAIN=local
 
 substitutions:
   _CLUSTER_NAME: trillian-opensource-ci
@@ -68,8 +69,9 @@ steps:
         github.com/golang/protobuf/proto \
         github.com/golang/protobuf/protoc-gen-go \
         github.com/golang/mock/mockgen \
-        go.etcd.io/etcd/v3 go.etcd.io/etcd/etcdctl/v3 \
+        go.etcd.io/etcd/etcdctl/v3 \
         github.com/fullstorydev/grpcurl/cmd/grpcurl
+      go build -o $${GOPATH}/bin/etcd go.etcd.io/etcd/server/v3
 
       # Generate all protoc and mockgen files
       go generate -run="protoc" ./...

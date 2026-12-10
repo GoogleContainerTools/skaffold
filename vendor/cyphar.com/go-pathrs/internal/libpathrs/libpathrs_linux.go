@@ -16,6 +16,7 @@ package libpathrs
 
 import (
 	"fmt"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -50,9 +51,28 @@ func fetchError(errID C.int) error {
 	return err
 }
 
+// cstring is a wrapper around [C.CString] which returns an error if the string
+// contains a nul byte to avoid Go callers getting confused.
+//
+// As with [C.CString], the caller is responsible for calling [C.free] on the
+// returned string.
+func cstring(str string) (*C.char, error) {
+	if strings.Contains(str, "\x00") {
+		// Go stdlib returns EINVAL in this case, so mirror that.
+		return nil, &Error{
+			errno:       syscall.EINVAL,
+			description: fmt.Sprintf("string %q contains a nul byte", str),
+		}
+	}
+	return C.CString(str), nil
+}
+
 // OpenRoot wraps pathrs_open_root.
 func OpenRoot(path string) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_open_root(cPath)
@@ -67,7 +87,10 @@ func Reopen(fd uintptr, flags uint64) (uintptr, error) {
 
 // InRootResolve wraps pathrs_inroot_resolve.
 func InRootResolve(rootFd uintptr, path string) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_inroot_resolve(C.int(rootFd), cPath)
@@ -76,7 +99,10 @@ func InRootResolve(rootFd uintptr, path string) (uintptr, error) {
 
 // InRootResolveNoFollow wraps pathrs_inroot_resolve_nofollow.
 func InRootResolveNoFollow(rootFd uintptr, path string) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_inroot_resolve_nofollow(C.int(rootFd), cPath)
@@ -85,7 +111,10 @@ func InRootResolveNoFollow(rootFd uintptr, path string) (uintptr, error) {
 
 // InRootOpen wraps pathrs_inroot_open.
 func InRootOpen(rootFd uintptr, path string, flags uint64) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_inroot_open(C.int(rootFd), cPath, C.uint64_t(flags))
@@ -94,13 +123,19 @@ func InRootOpen(rootFd uintptr, path string, flags uint64) (uintptr, error) {
 
 // InRootReadlink wraps pathrs_inroot_readlink.
 func InRootReadlink(rootFd uintptr, path string) (string, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return "", err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	size := 128
 	for {
 		linkBuf := make([]byte, size)
-		n := C.pathrs_inroot_readlink(C.int(rootFd), cPath, C.cast_ptr(unsafe.Pointer(&linkBuf[0])), C.size_t(len(linkBuf)))
+		n := C.pathrs_inroot_readlink(
+			C.int(rootFd), cPath,
+			C.cast_ptr(unsafe.Pointer(&linkBuf[0])), C.size_t(len(linkBuf)),
+		)
 		switch {
 		case int(n) < C.__PATHRS_MAX_ERR_VALUE:
 			return "", fetchError(n)
@@ -119,34 +154,46 @@ func InRootReadlink(rootFd uintptr, path string) (string, error) {
 
 // InRootRmdir wraps pathrs_inroot_rmdir.
 func InRootRmdir(rootFd uintptr, path string) error {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
-	err := C.pathrs_inroot_rmdir(C.int(rootFd), cPath)
-	return fetchError(err)
+	ret := C.pathrs_inroot_rmdir(C.int(rootFd), cPath)
+	return fetchError(ret)
 }
 
 // InRootUnlink wraps pathrs_inroot_unlink.
 func InRootUnlink(rootFd uintptr, path string) error {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
-	err := C.pathrs_inroot_unlink(C.int(rootFd), cPath)
-	return fetchError(err)
+	ret := C.pathrs_inroot_unlink(C.int(rootFd), cPath)
+	return fetchError(ret)
 }
 
 // InRootRemoveAll wraps pathrs_inroot_remove_all.
 func InRootRemoveAll(rootFd uintptr, path string) error {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
-	err := C.pathrs_inroot_remove_all(C.int(rootFd), cPath)
-	return fetchError(err)
+	ret := C.pathrs_inroot_remove_all(C.int(rootFd), cPath)
+	return fetchError(ret)
 }
 
 // InRootCreat wraps pathrs_inroot_creat.
 func InRootCreat(rootFd uintptr, path string, flags uint64, mode uint32) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_inroot_creat(C.int(rootFd), cPath, C.uint64_t(flags), C.uint(mode))
@@ -155,28 +202,40 @@ func InRootCreat(rootFd uintptr, path string, flags uint64, mode uint32) (uintpt
 
 // InRootRename wraps pathrs_inroot_rename.
 func InRootRename(oldRootFd uintptr, oldPath string, newRootFd uintptr, newPath string, flags uint64) error {
-	cOldPath := C.CString(oldPath)
+	cOldPath, err := cstring(oldPath)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cOldPath))
 
-	cNewPath := C.CString(newPath)
+	cNewPath, err := cstring(newPath)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cNewPath))
 
-	err := C.pathrs_inroot_rename(C.int(oldRootFd), cOldPath, C.int(newRootFd), cNewPath, C.uint64_t(flags))
-	return fetchError(err)
+	ret := C.pathrs_inroot_rename(C.int(oldRootFd), cOldPath, C.int(newRootFd), cNewPath, C.uint64_t(flags))
+	return fetchError(ret)
 }
 
 // InRootMkdir wraps pathrs_inroot_mkdir.
 func InRootMkdir(rootFd uintptr, path string, mode uint32) error {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
-	err := C.pathrs_inroot_mkdir(C.int(rootFd), cPath, C.uint(mode))
-	return fetchError(err)
+	ret := C.pathrs_inroot_mkdir(C.int(rootFd), cPath, C.uint(mode))
+	return fetchError(ret)
 }
 
 // InRootMkdirAll wraps pathrs_inroot_mkdir_all.
 func InRootMkdirAll(rootFd uintptr, path string, mode uint32) (uintptr, error) {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_inroot_mkdir_all(C.int(rootFd), cPath, C.uint(mode))
@@ -185,44 +244,67 @@ func InRootMkdirAll(rootFd uintptr, path string, mode uint32) (uintptr, error) {
 
 // InRootMknod wraps pathrs_inroot_mknod.
 func InRootMknod(rootFd uintptr, path string, mode uint32, dev uint64) error {
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
-	err := C.pathrs_inroot_mknod(C.int(rootFd), cPath, C.uint(mode), C.dev_t(dev))
-	return fetchError(err)
+	ret := C.pathrs_inroot_mknod(C.int(rootFd), cPath, C.uint(mode), C.dev_t(dev))
+	return fetchError(ret)
 }
 
 // InRootSymlink wraps pathrs_inroot_symlink.
 func InRootSymlink(target string, rootFd uintptr, linkpath string) error {
-	cLinkpath := C.CString(linkpath)
+	cLinkpath, err := cstring(linkpath)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cLinkpath))
 
-	cTarget := C.CString(target)
+	cTarget, err := cstring(target)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cTarget))
 
-	err := C.pathrs_inroot_symlink(cTarget, C.int(rootFd), cLinkpath)
-	return fetchError(err)
+	ret := C.pathrs_inroot_symlink(cTarget, C.int(rootFd), cLinkpath)
+	return fetchError(ret)
 }
 
 // InRootHardlink wraps pathrs_inroot_hardlink.
 func InRootHardlink(oldRootFd uintptr, oldPath string, newRootFd uintptr, newPath string, flags uint64) error {
-	cNewPath := C.CString(newPath)
+	cNewPath, err := cstring(newPath)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cNewPath))
 
-	cOldPath := C.CString(oldPath)
+	cOldPath, err := cstring(oldPath)
+	if err != nil {
+		return err
+	}
 	defer C.free(unsafe.Pointer(cOldPath))
 
-	err := C.pathrs_inroot_hardlink(C.int(oldRootFd), cOldPath, C.int(newRootFd), cNewPath, C.uint64_t(flags))
-	return fetchError(err)
+	ret := C.pathrs_inroot_hardlink(C.int(oldRootFd), cOldPath, C.int(newRootFd), cNewPath, C.uint64_t(flags))
+	return fetchError(ret)
 }
 
 // ProcBase is pathrs_proc_base_t (uint64_t).
-type ProcBase C.pathrs_proc_base_t
+//
+// FIXME: cbindgen v0.29.3 switched to outputting C23 fixed-type enum syntax
+// and making pathrs_proc_base_t a typedef of the enum. CGo treats all enum
+// members as an int64 despite the fixed-type declaration, causing spurious
+// errors about overflows. Thus we have to hardcode the type on the Go side.
+// See <https://github.com/mozilla/cbindgen/pull/1156>.
+type ProcBase uint64
 
-// FIXME: We need to open-code the constants because CGo unfortunately will
-// implicitly convert any non-literal constants (i.e. those resolved using gcc)
-// to signed integers. See <https://github.com/golang/go/issues/39136> for some
-// more information on the underlying issue (though.
+// FIXME: We need to open-code the constants because CGo's handling of
+// non-literal constants (i.e., those resolved using the C compiler) that don't
+// fit in an int64 is compiler-dependent -- GCC gives us implicitly-converted
+// (negative) signed integers while Clang gives us the actual unsigned values.
+// See <https://github.com/golang/go/issues/39136> for some more information on
+// the underlying issue.
 const (
 	// ProcRoot is PATHRS_PROC_ROOT.
 	ProcRoot ProcBase = 0xFFFF_FFFE_7072_6F63 // C.PATHRS_PROC_ROOT
@@ -246,16 +328,26 @@ func assertEqual[T comparable](a, b T, msg string) {
 	}
 }
 
+// u64Mask is used to convert the C constants below into plain uint64 values,
+// regardless of how CGo decided to interpret their signedness.
+//
+// In particular, CGo gives us the PATHRS_PROC_* values as negative (signed)
+// constants with GCC and as (unsigned) constants that overflow int64 with
+// Clang, so neither int64 nor uint64 can hold them with both compilers.
+//
+// Luckily, Go constant expressions are arbitrary-precision and bitwise
+// operations on negative constants operate on their infinite two's complement
+// representation, so masking off the lower 64 bits yields the same uint64
+// value no matter which compiler CGo used.
+const u64Mask = 0xFFFF_FFFF_FFFF_FFFF
+
 // Verify that the values above match the actual C values. Unfortunately, Go
-// only allows us to forcefully cast int64 to uint64 if you use a temporary
-// variable, which means we cannot do it in a const context and thus need to do
-// it at runtime (even though it is a check that fundamentally could be done at
-// compile-time)...
+// has no way of doing compile-time assertions, so we need to do it at runtime.
 func init() {
 	var (
-		actualProcRoot       int64 = C.PATHRS_PROC_ROOT
-		actualProcSelf       int64 = C.PATHRS_PROC_SELF
-		actualProcThreadSelf int64 = C.PATHRS_PROC_THREAD_SELF
+		actualProcRoot       uint64 = C.PATHRS_PROC_ROOT & u64Mask
+		actualProcSelf       uint64 = C.PATHRS_PROC_SELF & u64Mask
+		actualProcThreadSelf uint64 = C.PATHRS_PROC_THREAD_SELF & u64Mask
 	)
 
 	assertEqual(ProcRoot, ProcBase(actualProcRoot), "PATHRS_PROC_ROOT")
@@ -263,8 +355,8 @@ func init() {
 	assertEqual(ProcThreadSelf, ProcBase(actualProcThreadSelf), "PATHRS_PROC_THREAD_SELF")
 
 	var (
-		actualProcBaseTypeMask uint64 = C.__PATHRS_PROC_TYPE_MASK
-		actualProcBaseTypePid  uint64 = C.__PATHRS_PROC_TYPE_PID
+		actualProcBaseTypeMask uint64 = C.__PATHRS_PROC_TYPE_MASK & u64Mask
+		actualProcBaseTypePid  uint64 = C.__PATHRS_PROC_TYPE_PID & u64Mask
 	)
 
 	assertEqual(ProcBaseTypeMask, ProcBase(actualProcBaseTypeMask), "__PATHRS_PROC_TYPE_MASK")
@@ -280,7 +372,10 @@ func ProcPid(pid uint32) ProcBase { return ProcBaseTypePid | ProcBase(pid) }
 func ProcOpenat(procRootFd int, base ProcBase, path string, flags uint64) (uintptr, error) {
 	cBase := C.pathrs_proc_base_t(base)
 
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return 0, err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	fd := C.pathrs_proc_openat(C.int(procRootFd), cBase, cPath, C.uint64_t(flags))
@@ -293,7 +388,10 @@ func ProcReadlinkat(procRootFd int, base ProcBase, path string) (string, error) 
 
 	cBase := C.pathrs_proc_base_t(base)
 
-	cPath := C.CString(path)
+	cPath, err := cstring(path)
+	if err != nil {
+		return "", err
+	}
 	defer C.free(unsafe.Pointer(cPath))
 
 	size := 128
@@ -301,7 +399,8 @@ func ProcReadlinkat(procRootFd int, base ProcBase, path string) (string, error) 
 		linkBuf := make([]byte, size)
 		n := C.pathrs_proc_readlinkat(
 			C.int(procRootFd), cBase, cPath,
-			C.cast_ptr(unsafe.Pointer(&linkBuf[0])), C.size_t(len(linkBuf)))
+			C.cast_ptr(unsafe.Pointer(&linkBuf[0])), C.size_t(len(linkBuf)),
+		)
 		switch {
 		case int(n) < C.__PATHRS_MAX_ERR_VALUE:
 			return "", fetchError(n)

@@ -1,5 +1,16 @@
 # Certificate Transparency: Go Code
 
+> [!CAUTION]
+> This repository has reached **End of Life (EOL)** and is **unmaintained**.
+> No further releases, bug fixes, or security updates will be provided.
+>
+> CT log operators running Trillian/CTFE-based logs should migrate to a Static CT
+> implementation such as [TesseraCT](https://github.com/transparency-dev/tesseract).
+>
+> If you need to reach us regarding this deprecation or migration, please get in
+> touch on [Slack](https://transparency.dev/slack/) or by email at
+> [google-ct-logs@googlegroups.com](mailto:google-ct-logs@googlegroups.com).
+
 [![Go Report Card](https://goreportcard.com/badge/github.com/google/certificate-transparency-go)](https://goreportcard.com/report/github.com/google/certificate-transparency-go)
 [![GoDoc](https://godoc.org/github.com/google/certificate-transparency-go?status.svg)](https://godoc.org/github.com/google/certificate-transparency-go)
 ![CodeQL workflow](https://github.com/google/certificate-transparency-go/actions/workflows/codeql.yml/badge.svg)
@@ -17,6 +28,7 @@ repository requires Go version 1.24.
 ## Support
 
 - Slack: https://transparency-dev.slack.com/ ([invitation](https://transparency.dev/slack/))
+- Email: [google-ct-logs@googlegroups.com](mailto:google-ct-logs@googlegroups.com)
 
 ## Repository Structure
 

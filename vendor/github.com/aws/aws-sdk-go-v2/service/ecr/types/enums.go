@@ -357,6 +357,53 @@ func (RCTAppliedFor) Values() []RCTAppliedFor {
 	}
 }
 
+type ReplicationBackfillResultStatus string
+
+// Enum values for ReplicationBackfillResultStatus
+const (
+	ReplicationBackfillResultStatusComplete ReplicationBackfillResultStatus = "COMPLETE"
+	ReplicationBackfillResultStatusFailed   ReplicationBackfillResultStatus = "FAILED"
+)
+
+// Values returns all known values for ReplicationBackfillResultStatus. Note that
+// this can be expanded in the future, and so it is only as up to date as the
+// client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (ReplicationBackfillResultStatus) Values() []ReplicationBackfillResultStatus {
+	return []ReplicationBackfillResultStatus{
+		"COMPLETE",
+		"FAILED",
+	}
+}
+
+type ReplicationBackfillStatus string
+
+// Enum values for ReplicationBackfillStatus
+const (
+	ReplicationBackfillStatusPreparing  ReplicationBackfillStatus = "PREPARING"
+	ReplicationBackfillStatusInProgress ReplicationBackfillStatus = "IN_PROGRESS"
+	ReplicationBackfillStatusComplete   ReplicationBackfillStatus = "COMPLETE"
+	ReplicationBackfillStatusFailed     ReplicationBackfillStatus = "FAILED"
+	ReplicationBackfillStatusStopping   ReplicationBackfillStatus = "STOPPING"
+	ReplicationBackfillStatusStopped    ReplicationBackfillStatus = "STOPPED"
+)
+
+// Values returns all known values for ReplicationBackfillStatus. Note that this
+// can be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (ReplicationBackfillStatus) Values() []ReplicationBackfillStatus {
+	return []ReplicationBackfillStatus{
+		"PREPARING",
+		"IN_PROGRESS",
+		"COMPLETE",
+		"FAILED",
+		"STOPPING",
+		"STOPPED",
+	}
+}
+
 type ReplicationStatus string
 
 // Enum values for ReplicationStatus
@@ -466,6 +513,7 @@ const (
 	ScanStatusFindingsUnavailable    ScanStatus = "FINDINGS_UNAVAILABLE"
 	ScanStatusLimitExceeded          ScanStatus = "LIMIT_EXCEEDED"
 	ScanStatusImageArchived          ScanStatus = "IMAGE_ARCHIVED"
+	ScanStatusImageSizeExceeded      ScanStatus = "IMAGE_SIZE_EXCEEDED"
 )
 
 // Values returns all known values for ScanStatus. Note that this can be expanded
@@ -484,6 +532,7 @@ func (ScanStatus) Values() []ScanStatus {
 		"FINDINGS_UNAVAILABLE",
 		"LIMIT_EXCEEDED",
 		"IMAGE_ARCHIVED",
+		"IMAGE_SIZE_EXCEEDED",
 	}
 }
 
@@ -590,6 +639,7 @@ type UpstreamRegistry string
 const (
 	UpstreamRegistryEcr                     UpstreamRegistry = "ecr"
 	UpstreamRegistryEcrPublic               UpstreamRegistry = "ecr-public"
+	UpstreamRegistryEcrPublicPremium        UpstreamRegistry = "ecr-public-premium"
 	UpstreamRegistryQuay                    UpstreamRegistry = "quay"
 	UpstreamRegistryK8s                     UpstreamRegistry = "k8s"
 	UpstreamRegistryDockerHub               UpstreamRegistry = "docker-hub"
@@ -607,6 +657,7 @@ func (UpstreamRegistry) Values() []UpstreamRegistry {
 	return []UpstreamRegistry{
 		"ecr",
 		"ecr-public",
+		"ecr-public-premium",
 		"quay",
 		"k8s",
 		"docker-hub",

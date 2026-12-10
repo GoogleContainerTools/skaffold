@@ -35,11 +35,8 @@ func block(dig *digest, p []byte) {
 		chunk := p[:shared.Chunk]
 
 		blockARM64(dig.h[:], chunk, m1[:], cs[:])
-
-		// Assembly states need repair only when a disturbance vector survives.
 		if mask := ubc.CalculateDvMask(&m1); mask != 0 {
-			rectifyCompressionState(&m1, &cs)
-			if checkCollision(&m1, &cs, &dig.h, mask) {
+			if collidedHW(&m1, &cs, &dig.h, mask) {
 				dig.col = true
 
 				blockARM64(dig.h[:], chunk, m1[:], cs[:])
@@ -49,4 +46,17 @@ func block(dig *digest, p []byte) {
 
 		p = p[shared.Chunk:]
 	}
+}
+
+// recompressARMv8 reports whether the partner block m1 XOR dm, whose state
+// before step from (60 or 64) is at, reaches the chaining value h. It runs
+// on the ARMv8 SHA-1 instructions, and answers what hasCollided answers.
+//
+//go:noescape
+func recompressARMv8(m1, dm *[shared.Rounds]uint32, from uint32, at, h *[shared.WordBuffers]uint32) bool
+
+// recompressHW reports whether the partner block m1 XOR dm, whose state
+// before step from (60 or 64) is at, reaches the chaining value h.
+func recompressHW(m1, dm *[shared.Rounds]uint32, from uint32, at, h *[shared.WordBuffers]uint32) bool {
+	return recompressARMv8(m1, dm, from, at, h)
 }

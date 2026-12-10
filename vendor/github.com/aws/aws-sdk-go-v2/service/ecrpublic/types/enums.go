@@ -2,6 +2,33 @@
 
 package types
 
+type FindingSeverity string
+
+// Enum values for FindingSeverity
+const (
+	FindingSeverityInformational FindingSeverity = "INFORMATIONAL"
+	FindingSeverityLow           FindingSeverity = "LOW"
+	FindingSeverityMedium        FindingSeverity = "MEDIUM"
+	FindingSeverityHigh          FindingSeverity = "HIGH"
+	FindingSeverityCritical      FindingSeverity = "CRITICAL"
+	FindingSeverityUndefined     FindingSeverity = "UNDEFINED"
+)
+
+// Values returns all known values for FindingSeverity. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (FindingSeverity) Values() []FindingSeverity {
+	return []FindingSeverity{
+		"INFORMATIONAL",
+		"LOW",
+		"MEDIUM",
+		"HIGH",
+		"CRITICAL",
+		"UNDEFINED",
+	}
+}
+
 type ImageFailureCode string
 
 // Enum values for ImageFailureCode
@@ -13,6 +40,7 @@ const (
 	ImageFailureCodeMissingDigestAndTag           ImageFailureCode = "MissingDigestAndTag"
 	ImageFailureCodeImageReferencedByManifestList ImageFailureCode = "ImageReferencedByManifestList"
 	ImageFailureCodeKmsError                      ImageFailureCode = "KmsError"
+	ImageFailureCodeImageNotEligibleForDeletion   ImageFailureCode = "ImageNotEligibleForDeletion"
 )
 
 // Values returns all known values for ImageFailureCode. Note that this can be
@@ -28,6 +56,26 @@ func (ImageFailureCode) Values() []ImageFailureCode {
 		"MissingDigestAndTag",
 		"ImageReferencedByManifestList",
 		"KmsError",
+		"ImageNotEligibleForDeletion",
+	}
+}
+
+type ImageStatus string
+
+// Enum values for ImageStatus
+const (
+	ImageStatusActive     ImageStatus = "ACTIVE"
+	ImageStatusDeprecated ImageStatus = "DEPRECATED"
+)
+
+// Values returns all known values for ImageStatus. Note that this can be expanded
+// in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (ImageStatus) Values() []ImageStatus {
+	return []ImageStatus{
+		"ACTIVE",
+		"DEPRECATED",
 	}
 }
 
@@ -69,6 +117,44 @@ func (LayerFailureCode) Values() []LayerFailureCode {
 	}
 }
 
+type PublisherReportGranularity string
+
+// Enum values for PublisherReportGranularity
+const (
+	PublisherReportGranularityWeekly  PublisherReportGranularity = "WEEKLY"
+	PublisherReportGranularityMonthly PublisherReportGranularity = "MONTHLY"
+)
+
+// Values returns all known values for PublisherReportGranularity. Note that this
+// can be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (PublisherReportGranularity) Values() []PublisherReportGranularity {
+	return []PublisherReportGranularity{
+		"WEEKLY",
+		"MONTHLY",
+	}
+}
+
+type PublisherReportType string
+
+// Enum values for PublisherReportType
+const (
+	PublisherReportTypeSummary PublisherReportType = "SUMMARY"
+	PublisherReportTypeTrends  PublisherReportType = "TRENDS"
+)
+
+// Values returns all known values for PublisherReportType. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (PublisherReportType) Values() []PublisherReportType {
+	return []PublisherReportType{
+		"SUMMARY",
+		"TRENDS",
+	}
+}
+
 type RegistryAliasStatus string
 
 // Enum values for RegistryAliasStatus
@@ -87,5 +173,174 @@ func (RegistryAliasStatus) Values() []RegistryAliasStatus {
 		"ACTIVE",
 		"PENDING",
 		"REJECTED",
+	}
+}
+
+type RegistryPremiumStatus string
+
+// Enum values for RegistryPremiumStatus
+const (
+	RegistryPremiumStatusEnabled  RegistryPremiumStatus = "ENABLED"
+	RegistryPremiumStatusDisabled RegistryPremiumStatus = "DISABLED"
+)
+
+// Values returns all known values for RegistryPremiumStatus. Note that this can
+// be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RegistryPremiumStatus) Values() []RegistryPremiumStatus {
+	return []RegistryPremiumStatus{
+		"ENABLED",
+		"DISABLED",
+	}
+}
+
+type RepositoryArtifactType string
+
+// Enum values for RepositoryArtifactType
+const (
+	RepositoryArtifactTypeImage RepositoryArtifactType = "IMAGE"
+	RepositoryArtifactTypeHelm  RepositoryArtifactType = "HELM"
+)
+
+// Values returns all known values for RepositoryArtifactType. Note that this can
+// be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RepositoryArtifactType) Values() []RepositoryArtifactType {
+	return []RepositoryArtifactType{
+		"IMAGE",
+		"HELM",
+	}
+}
+
+type RepositoryBadge string
+
+// Enum values for RepositoryBadge
+const (
+	RepositoryBadgeFips   RepositoryBadge = "FIPS"
+	RepositoryBadgeStig   RepositoryBadge = "STIG"
+	RepositoryBadgeSigned RepositoryBadge = "SIGNED"
+	RepositoryBadgeSbom   RepositoryBadge = "SBOM"
+	RepositoryBadgeCis    RepositoryBadge = "CIS"
+)
+
+// Values returns all known values for RepositoryBadge. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RepositoryBadge) Values() []RepositoryBadge {
+	return []RepositoryBadge{
+		"FIPS",
+		"STIG",
+		"SIGNED",
+		"SBOM",
+		"CIS",
+	}
+}
+
+type RepositoryCategory string
+
+// Enum values for RepositoryCategory
+const (
+	RepositoryCategoryBaseImages           RepositoryCategory = "BASE_IMAGES"
+	RepositoryCategoryApplicationRuntimes  RepositoryCategory = "APPLICATION_RUNTIMES"
+	RepositoryCategoryDatabases            RepositoryCategory = "DATABASES"
+	RepositoryCategoryAiMl                 RepositoryCategory = "AI_ML"
+	RepositoryCategoryNetworking           RepositoryCategory = "NETWORKING"
+	RepositoryCategorySecurity             RepositoryCategory = "SECURITY"
+	RepositoryCategoryMonitoring           RepositoryCategory = "MONITORING"
+	RepositoryCategoryCiCdTools            RepositoryCategory = "CI_CD_TOOLS"
+	RepositoryCategoryKubernetesExtensions RepositoryCategory = "KUBERNETES_EXTENSIONS"
+	RepositoryCategoryWebServers           RepositoryCategory = "WEB_SERVERS"
+	RepositoryCategoryStreaming            RepositoryCategory = "STREAMING"
+)
+
+// Values returns all known values for RepositoryCategory. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RepositoryCategory) Values() []RepositoryCategory {
+	return []RepositoryCategory{
+		"BASE_IMAGES",
+		"APPLICATION_RUNTIMES",
+		"DATABASES",
+		"AI_ML",
+		"NETWORKING",
+		"SECURITY",
+		"MONITORING",
+		"CI_CD_TOOLS",
+		"KUBERNETES_EXTENSIONS",
+		"WEB_SERVERS",
+		"STREAMING",
+	}
+}
+
+type RepositoryState string
+
+// Enum values for RepositoryState
+const (
+	RepositoryStateDraft     RepositoryState = "DRAFT"
+	RepositoryStateAvailable RepositoryState = "AVAILABLE"
+	RepositoryStateHidden    RepositoryState = "HIDDEN"
+)
+
+// Values returns all known values for RepositoryState. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RepositoryState) Values() []RepositoryState {
+	return []RepositoryState{
+		"DRAFT",
+		"AVAILABLE",
+		"HIDDEN",
+	}
+}
+
+type RepositoryType string
+
+// Enum values for RepositoryType
+const (
+	RepositoryTypeFree    RepositoryType = "FREE"
+	RepositoryTypePremium RepositoryType = "PREMIUM"
+)
+
+// Values returns all known values for RepositoryType. Note that this can be
+// expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (RepositoryType) Values() []RepositoryType {
+	return []RepositoryType{
+		"FREE",
+		"PREMIUM",
+	}
+}
+
+type ScanStatus string
+
+// Enum values for ScanStatus
+const (
+	ScanStatusFailed                 ScanStatus = "FAILED"
+	ScanStatusUnsupportedImage       ScanStatus = "UNSUPPORTED_IMAGE"
+	ScanStatusActive                 ScanStatus = "ACTIVE"
+	ScanStatusComplete               ScanStatus = "COMPLETE"
+	ScanStatusPending                ScanStatus = "PENDING"
+	ScanStatusScanEligibilityExpired ScanStatus = "SCAN_ELIGIBILITY_EXPIRED"
+	ScanStatusFindingsUnavailable    ScanStatus = "FINDINGS_UNAVAILABLE"
+)
+
+// Values returns all known values for ScanStatus. Note that this can be expanded
+// in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (ScanStatus) Values() []ScanStatus {
+	return []ScanStatus{
+		"FAILED",
+		"UNSUPPORTED_IMAGE",
+		"ACTIVE",
+		"COMPLETE",
+		"PENDING",
+		"SCAN_ELIGIBILITY_EXPIRED",
+		"FINDINGS_UNAVAILABLE",
 	}
 }

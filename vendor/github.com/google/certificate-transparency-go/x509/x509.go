@@ -52,6 +52,7 @@ import (
 	"crypto"
 	"crypto/dsa"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rsa"
 	_ "crypto/sha1"
@@ -71,7 +72,6 @@ import (
 
 	"golang.org/x/crypto/cryptobyte"
 	cryptobyte_asn1 "golang.org/x/crypto/cryptobyte/asn1"
-	"golang.org/x/crypto/ed25519"
 
 	"github.com/google/certificate-transparency-go/asn1"
 	"github.com/google/certificate-transparency-go/tls"
@@ -1830,6 +1830,15 @@ func parseCertificate(in *certificate, tbsOnly bool) (*Certificate, error) {
 	// and reject the certificate if they do not match.
 	if !tbsOnly && !bytes.Equal(in.SignatureAlgorithm.Raw, in.TBSCertificate.SignatureAlgorithm.Raw) {
 		return nil, errors.New("x509: mismatching signature algorithm identifiers")
+	}
+
+	// All the signature algorithms we support produce a whole number of
+	// bytes, but the signature is still encoded as a BIT STRING, and DER
+	// allows trailing padding bits as long as they are zero. RightAlign
+	// below shifts those bits away, so the same signature has several
+	// valid encodings and a log would store each of them as its own entry.
+	if in.SignatureValue.BitLength%8 != 0 {
+		return nil, errors.New("x509: signature BIT STRING has padding bits")
 	}
 
 	out := new(Certificate)

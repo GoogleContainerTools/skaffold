@@ -42,7 +42,7 @@ func VerifyBuildpackAPI(kind, name, requestedVersion string, logger log.Logger) 
 		return FailErrCode(
 			nil,
 			CodeForIncompatibleBuildpackAPI,
-			fmt.Sprintf("parse buildpack API '%s' for %s '%s'", requested, strings.ToLower(kind), name),
+			fmt.Sprintf("parse buildpack API '%s' for %s '%s'", requestedVersion, strings.ToLower(kind), name),
 		)
 	}
 	if api.Buildpack.IsSupported(requested) {

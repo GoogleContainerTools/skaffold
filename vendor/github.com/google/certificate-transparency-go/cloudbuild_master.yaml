@@ -17,6 +17,7 @@ options:
   - GOPROXY=https://proxy.golang.org
   - PROJECT_ROOT=github.com/google/certificate-transparency-go
   - GOPATH=/go
+  - GOTOOLCHAIN=local
 
 substitutions:
   _CLUSTER_NAME: trillian-opensource-ci
@@ -72,8 +73,9 @@ steps:
         github.com/golang/protobuf/proto \
         github.com/golang/protobuf/protoc-gen-go \
         github.com/golang/mock/mockgen \
-        go.etcd.io/etcd/v3 go.etcd.io/etcd/etcdctl/v3 \
+        go.etcd.io/etcd/etcdctl/v3 \
         github.com/fullstorydev/grpcurl/cmd/grpcurl
+      go build -o $${GOPATH}/bin/etcd go.etcd.io/etcd/server/v3
 
       # Generate all protoc and mockgen files
       go generate -run="protoc" ./...
@@ -200,30 +202,6 @@ steps:
   - -t
   - envsubst
   waitFor: ["-"]
-- id: envsubst_kubernetes_configs
-  name: envsubst
-  args:
-  - trillian/examples/deployment/kubernetes/ctfe-deployment.yaml
-  - trillian/examples/deployment/kubernetes/ctfe-service.yaml
-  - trillian/examples/deployment/kubernetes/ctfe-ingress.yaml
-  env:
-  - PROJECT_ID=${PROJECT_ID}
-  - IMAGE_TAG=${COMMIT_SHA}
-  waitFor:
-  - build_envsubst
-- id: update_kubernetes_configs
-  name: gcr.io/cloud-builders/kubectl
-  args:
-  - apply
-  - -f=trillian/examples/deployment/kubernetes/ctfe-deployment.yaml
-  - -f=trillian/examples/deployment/kubernetes/ctfe-service.yaml
-  - -f=trillian/examples/deployment/kubernetes/ctfe-ingress.yaml
-  env:
-  - CLOUDSDK_COMPUTE_ZONE=${_MASTER_ZONE}
-  - CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}
-  waitFor:
-  - envsubst_kubernetes_configs
-  - push_ctfe
 
 images:
 - gcr.io/${PROJECT_ID}/ctfe:${COMMIT_SHA}
