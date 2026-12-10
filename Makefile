@@ -98,7 +98,9 @@ $(BUILD_DIR)/$(PROJECT)-%: $(EMBEDDED_FILES_CHECK) $(GO_FILES) $(BUILD_DIR)
 	$(eval arch = $(lastword $(subst -, ,$(subst .exe,,$*))))
 	$(eval ldflags = $(GO_LDFLAGS) $(patsubst %,-extldflags \"%\",$(LDFLAGS_$(os))))
 	$(eval tags = $(GO_BUILD_TAGS) $(GO_BUILD_TAGS_$(os)) $(GO_BUILD_TAGS_$(os)_$(arch)))
-	GOOS=$(os) GOARCH=$(arch) CGO_ENABLED=1 go build -mod="vendor" -tags "$(tags)" -ldflags "$(ldflags)" -o $@ ./cmd/skaffold
+	GOOS=$(os) GOARCH=$(arch) CGO_ENABLED=1 go build -mod="vendor" -trimpath -tags "$(tags)" -ldflags "$(ldflags)" -o $@ ./cmd/skaffold
+	@# -s does not drop the Mach-O symbol table when cgo uses the external linker on macOS.
+	@if [ "$(os)" = "darwin" ]; then strip $@; fi
 	(cd `dirname $@`; shasum -a 256 `basename $@`) | tee $@.sha256
 	file $@ || true
 
