@@ -4,3 +4,60 @@
     height: 100%;
     margin: 0 40px;
 }
+
+/* Docsy sets display:flex on .td-main between md and xl so docs pages fill the
+   page height. On the home page that lays the full-width sections out side by
+   side, so keep it a block there. */
+.td-home .td-main {
+    display: block;
+}
+
+/* Bootstrap's `.row > * { width: 100% }` stretches the logo to the column
+   width; keep its natural aspect ratio (height is set inline). */
+.hero .row > img {
+    width: auto;
+}
+
+/* Below xl the hero's two columns are too narrow for the buttons and the
+   video, so stack them: centered text and buttons, then the video. */
+@media (min-width: 576px) and (max-width: 1199.98px) {
+    .hero .col-sm-1,
+    .hero .col-sm-2,
+    .hero .row.mt-1 {
+        display: none;
+    }
+    .hero .col-sm-4,
+    .hero .col-sm-7 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    .hero .col-sm-4 {
+        max-width: 720px;
+        margin: 0 auto;
+        text-align: center;
+    }
+    .hero .col-sm-4 > .row {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+    .hero .col-sm-8 {
+        flex: 0 0 auto;
+        width: auto;
+        max-width: none;
+        padding: 0 6px;
+        margin-bottom: 12px;
+    }
+    .hero .splashbutton {
+        white-space: nowrap;
+    }
+    .hero .col-sm-7 {
+        margin-top: 2.5rem;
+    }
+    .hero .col-sm-7 > .row {
+        justify-content: center;
+    }
+    .hero video {
+        max-width: 640px;
+    }
+}
