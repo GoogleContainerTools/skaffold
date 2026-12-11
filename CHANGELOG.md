@@ -1,3 +1,60 @@
+# v2.26.0 Release - 12/11/2026
+**Linux amd64**
+`curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/v2.26.0/skaffold-linux-amd64 && chmod +x skaffold && sudo mv skaffold /usr/local/bin`
+
+**Linux arm64**
+`curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/v2.26.0/skaffold-linux-arm64 && chmod +x skaffold && sudo mv skaffold /usr/local/bin`
+
+**macOS amd64**
+`curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/v2.26.0/skaffold-darwin-amd64 && chmod +x skaffold && sudo mv skaffold /usr/local/bin`
+
+**macOS arm64**
+`curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/v2.26.0/skaffold-darwin-arm64 && chmod +x skaffold && sudo mv skaffold /usr/local/bin`
+
+**Windows**
+https://storage.googleapis.com/skaffold/releases/v2.26.0/skaffold-windows-amd64.exe
+
+**Docker image**
+`gcr.io/k8s-skaffold/skaffold:v2.26.0`
+
+Highlights:
+
+New Features and Additions:
+
+Fixes:
+
+Updates and Refactors:
+* chore: update dependencies [#10239](https://github.com/GoogleContainerTools/skaffold/pull/10239)
+* chore: upgrade Go version to 1.27.5 [#10237](https://github.com/GoogleContainerTools/skaffold/pull/10237)
+* fix: build release binaries with -trimpath and strip macOS binaries [#10238](https://github.com/GoogleContainerTools/skaffold/pull/10238)
+* fix: bump google.golang.org/api from 0.286.0 to 0.317.0 to fix Cloud Run sandboxes deserialization [#10234](https://github.com/GoogleContainerTools/skaffold/pull/10234)
+* chore: bump puma from 5.6.9 to 7.2.1 in /examples/ruby/backend [#10231](https://github.com/GoogleContainerTools/skaffold/pull/10231)
+* chore: bump rack from 2.2.23 to 2.2.26 in /integration/examples/ruby/backend [#10229](https://github.com/GoogleContainerTools/skaffold/pull/10229)
+* chore: update buildpacks Dockerfile base image and remove unused cross Dockerfile [#10222](https://github.com/GoogleContainerTools/skaffold/pull/10222)
+* chore: bump go.opentelemetry.io/otel/sdk from 1.45.0 to 1.47.0 [#10218](https://github.com/GoogleContainerTools/skaffold/pull/10218)
+* chore: upgrade Go version to 1.27.4 [#10217](https://github.com/GoogleContainerTools/skaffold/pull/10217)
+* chore: bump github.com/chainguard-dev/kaniko from 1.25.15 to 1.25.20 [#10215](https://github.com/GoogleContainerTools/skaffold/pull/10215)
+* chore: bump github.com/go-jose/go-jose/v4 from 4.1.4 to 4.1.6 [#10206](https://github.com/GoogleContainerTools/skaffold/pull/10206)
+* fix(cloudrun): retry transient Cloud Run Admin API errors with backoff. [#10209](https://github.com/GoogleContainerTools/skaffold/pull/10209)
+* fix(helm): strip user --post-renderer flag before invoking helm [#10210](https://github.com/GoogleContainerTools/skaffold/pull/10210)
+* chore: upgrade Go version to 1.27.3 [#10204](https://github.com/GoogleContainerTools/skaffold/pull/10204)
+* chore: bump google.golang.org/grpc from 1.83.1 to 1.83.2 [#10182](https://github.com/GoogleContainerTools/skaffold/pull/10182)
+* chore: bump github.com/containerd/containerd from 1.7.35 to 1.7.36 [#10192](https://github.com/GoogleContainerTools/skaffold/pull/10192)
+* chore: bump go.opentelemetry.io/otel/sdk from 1.44.0 to 1.45.0 [#10189](https://github.com/GoogleContainerTools/skaffold/pull/10189)
+* Fix cloud build configs for docs. Manually pushed the doc updates sin… [#10188](https://github.com/GoogleContainerTools/skaffold/pull/10188)
+
+Docs, Test, and Release Updates:
+
+Huge thanks goes out to all of our contributors for this release:
+
+- Angel Montero
+- Darien Lin
+- dependabot[bot]
+- Jesse Ward
+- Karen
+- Matt Santa
+- menahyouyeah
+
 # v2.25.0 Release - 09/16/2026
 **Linux amd64**
 `curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/v2.25.0/skaffold-linux-amd64 && chmod +x skaffold && sudo mv skaffold /usr/local/bin`
