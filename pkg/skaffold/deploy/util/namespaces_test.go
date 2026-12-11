@@ -103,6 +103,8 @@ func TestGetAllPodNamespaces(t *testing.T) {
 		description  string
 		ns           string
 		helmReleases []latest.HelmRelease
+		kubectl      bool
+		rawYaml      []string
 		apiConfig    api.Config
 		env          []string
 		expected     []string
@@ -123,7 +125,55 @@ func TestGetAllPodNamespaces(t *testing.T) {
 					Namespace: "baz",
 				},
 			},
-			expected: []string{"", "bar", "baz", "foo"},
+			// every release sets its namespace, so the context namespace is not watched
+			expected: []string{"bar", "baz", "foo"},
+		},
+		{
+			description: "helm releases all namespaced, current config set: context namespace not watched",
+			ns:          "",
+			apiConfig: api.Config{CurrentContext: "test",
+				Contexts: map[string]*api.Context{
+					"test": {Namespace: "default"}}},
+			helmReleases: []latest.HelmRelease{{Namespace: "bioinf-tools"}},
+			expected:     []string{"bioinf-tools"},
+		},
+		{
+			description: "a helm release without namespace keeps the context namespace",
+			ns:          "",
+			apiConfig: api.Config{CurrentContext: "test",
+				Contexts: map[string]*api.Context{
+					"test": {Namespace: "default"}}},
+			helmReleases: []latest.HelmRelease{{Namespace: "bioinf-tools"}, {Name: "no-ns"}},
+			expected:     []string{"bioinf-tools", "default"},
+		},
+		{
+			description: "kubectl deployer alongside helm keeps the context namespace",
+			ns:          "",
+			apiConfig: api.Config{CurrentContext: "test",
+				Contexts: map[string]*api.Context{
+					"test": {Namespace: "default"}}},
+			helmReleases: []latest.HelmRelease{{Namespace: "bioinf-tools"}},
+			kubectl:      true,
+			expected:     []string{"bioinf-tools", "default"},
+		},
+		{
+			description: "raw manifests alongside helm keep the context namespace",
+			ns:          "",
+			apiConfig: api.Config{CurrentContext: "test",
+				Contexts: map[string]*api.Context{
+					"test": {Namespace: "default"}}},
+			helmReleases: []latest.HelmRelease{{Namespace: "bioinf-tools"}},
+			rawYaml:      []string{"k8s/*.yaml"},
+			expected:     []string{"bioinf-tools", "default"},
+		},
+		{
+			description: "ns set with namespaced helm releases",
+			ns:          "cli-ns",
+			apiConfig: api.Config{CurrentContext: "test",
+				Contexts: map[string]*api.Context{
+					"test": {Namespace: "default"}}},
+			helmReleases: []latest.HelmRelease{{Namespace: "bioinf-tools"}},
+			expected:     []string{"bioinf-tools", "cli-ns"},
 		},
 		{
 			description: "current config empty, ns empty",
@@ -154,17 +204,20 @@ func TestGetAllPodNamespaces(t *testing.T) {
 			t.Override(&kubectx.CurrentConfig, func() (api.Config, error) {
 				return test.apiConfig, nil
 			})
-			ns, err := GetAllPodNamespaces(test.ns, []latest.Pipeline{
-				{
-					Deploy: latest.DeployConfig{
-						DeployType: latest.DeployType{
-							LegacyHelmDeploy: &latest.LegacyHelmDeploy{
-								Releases: test.helmReleases,
-							},
+			pipeline := latest.Pipeline{
+				Deploy: latest.DeployConfig{
+					DeployType: latest.DeployType{
+						LegacyHelmDeploy: &latest.LegacyHelmDeploy{
+							Releases: test.helmReleases,
 						},
 					},
 				},
-			})
+			}
+			if test.kubectl {
+				pipeline.Deploy.KubectlDeploy = &latest.KubectlDeploy{}
+			}
+			pipeline.Render.RawK8s = test.rawYaml
+			ns, err := GetAllPodNamespaces(test.ns, []latest.Pipeline{pipeline})
 			t.CheckError(test.shouldErr, err)
 			if !test.shouldErr {
 				t.CheckDeepEqual(test.expected, ns)
