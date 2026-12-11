@@ -4,7 +4,7 @@ GEM
     nio4r (2.7.5)
     puma (7.2.1)
       nio4r (~> 2.0)
-    rack (2.2.23)
+    rack (2.2.26)
     rack-unreloader (1.7.0)
 
 PLATFORMS
