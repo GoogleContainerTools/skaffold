@@ -17,9 +17,14 @@ limitations under the License.
 package gcb
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	cstorage "cloud.google.com/go/storage"
 	"github.com/stretchr/testify/assert"
+	"google.golang.org/api/option"
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/schema/latest"
 )
@@ -54,4 +59,32 @@ func TestRegionFromWorkerPool(t *testing.T) {
 			assert.Equal(t, tt.expected, region)
 		})
 	}
+}
+
+func TestCreateBucketIfNotExists(t *testing.T) {
+	created := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method {
+		case http.MethodGet:
+			w.WriteHeader(http.StatusNotFound)
+			w.Write([]byte(`{"error":{"code":404,"message":"The specified bucket does not exist.","errors":[{"reason":"notFound"}]}}`))
+		case http.MethodPost:
+			created = true
+			w.Write([]byte(`{"name":"my-project_cloudbuild"}`))
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	}))
+	defer srv.Close()
+
+	ctx := context.Background()
+	c, err := cstorage.NewClient(ctx, option.WithEndpoint(srv.URL+"/storage/v1/"), option.WithoutAuthentication())
+	assert.NoError(t, err)
+	defer c.Close()
+
+	b := &Builder{}
+	err = b.createBucketIfNotExists(ctx, c, "my-project", "my-project_cloudbuild")
+	assert.NoError(t, err)
+	assert.True(t, created)
 }

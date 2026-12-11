@@ -317,7 +317,7 @@ func (b *Builder) getLogs(ctx context.Context, c *cstorage.Client, offset int64,
 				return nil, nil
 			}
 		}
-		if err == cstorage.ErrObjectNotExist {
+		if errors.Is(err, cstorage.ErrObjectNotExist) {
 			log.Entry(ctx).Debugf("Logs for %s %s not uploaded yet...", bucket, objectName)
 			return nil, nil
 		}
@@ -356,7 +356,7 @@ func (b *Builder) createBucketIfNotExists(ctx context.Context, c *cstorage.Clien
 		return nil
 	}
 
-	if err != cstorage.ErrBucketNotExist {
+	if !errors.Is(err, cstorage.ErrBucketNotExist) {
 		return fmt.Errorf("getting bucket %q: %w", bucket, err)
 	}
 
