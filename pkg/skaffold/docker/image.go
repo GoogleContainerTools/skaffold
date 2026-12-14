@@ -20,12 +20,15 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	_ "crypto/sha256" // register algorithms for go-digest
+	_ "crypto/sha512"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,6 +42,7 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/api/types/volume"
 	"github.com/moby/moby/client"
+	ocidigest "github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/config"
@@ -442,24 +446,47 @@ func (l *localDaemon) Push(ctx context.Context, out io.Writer, ref string) (stri
 	}
 	defer rc.Close()
 
-	var digest string
-	auxCallback := func(msg jsonstream.Message) {
-		if msg.Aux == nil {
-			return
+	tag := ""
+	if parsed, err := ParseReference(ref); err == nil && parsed.Digest == "" {
+		tag = parsed.Tag
+		if tag == "" {
+			tag = "latest"
 		}
+	}
 
+	var auxDigest, statusDigest string
+	auxCallback := func(msg jsonstream.Message) {
 		var result PushResult
 		if err := json.Unmarshal(*msg.Aux, &result); err != nil {
 			log.Entry(ctx).Debug("Unable to parse push output:", err)
 			return
 		}
-		digest = result.Digest
+		if result.Digest != "" {
+			auxDigest = result.Digest
+		}
 	}
 
-	if err := streamDockerMessages(out, rc, auxCallback); err != nil {
+	messages := func(yield func(jsonstream.Message, error) bool) {
+		for msg, err := range progress.DecodeJSONMessages(rc) {
+			if err == nil {
+				if candidate := pushStatusDigest(msg, tag); candidate != "" {
+					statusDigest = candidate
+				}
+			}
+			if !yield(msg, err) {
+				return
+			}
+		}
+	}
+	termFd, isTerm := term.IsTerminal(out)
+	if err := progress.DisplayJSONMessages(messages, out, termFd, isTerm, auxCallback); err != nil {
 		return "", fmt.Errorf("%s %q: %w", sErrors.PushImageErr, ref, err)
 	}
 
+	digest := auxDigest
+	if digest == "" {
+		digest = statusDigest
+	}
 	if digest == "" {
 		// Maybe this version of Docker doesn't return the digest of the image
 		// that has been pushed.
@@ -470,6 +497,29 @@ func (l *localDaemon) Push(ctx context.Context, out io.Writer, ref string) (stri
 	}
 
 	return digest, nil
+}
+
+// pushStatusDigest reads Docker's final "<tag>: digest: <digest> size: <bytes>" status.
+func pushStatusDigest(msg jsonstream.Message, tag string) string {
+	if tag == "" || msg.ID != "" || msg.Progress != nil || msg.Stream != "" || msg.Aux != nil {
+		return ""
+	}
+	summary, ok := strings.CutPrefix(msg.Status, tag+": digest: ")
+	if !ok {
+		return ""
+	}
+	value, size, ok := strings.Cut(summary, " size: ")
+	if !ok {
+		return ""
+	}
+	if _, err := strconv.ParseUint(size, 10, 64); err != nil {
+		return ""
+	}
+	parsed, err := ocidigest.Parse(value)
+	if err != nil {
+		return ""
+	}
+	return parsed.String()
 }
 
 // isAlreadyPushed quickly checks if the local image has already been pushed.

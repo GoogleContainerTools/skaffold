@@ -188,21 +188,26 @@ func DisplayStream(in io.Reader, out io.Writer, opts ...DisplayOpt) error {
 }
 
 func displayJSONMessagesStream(in io.Reader, out io.Writer, terminalFd uintptr, isTerminal bool, opts ...DisplayOpt) error {
-	dec := json.NewDecoder(in)
-	f := func(yield func(jsonstream.Message, error) bool) {
+	return displayJSONMessages(DecodeJSONMessages(in), out, terminalFd, isTerminal, opts...)
+}
+
+// DecodeJSONMessages reads Docker JSON messages until EOF or a decoding error.
+func DecodeJSONMessages(in io.Reader) JSONMessagesStream {
+	return func(yield func(jsonstream.Message, error) bool) {
+		decoder := json.NewDecoder(in)
 		for {
 			var jm jsonstream.Message
-			err := dec.Decode(&jm)
-			if errors.Is(err, io.EOF) {
-				break
+			if err := decoder.Decode(&jm); err != nil {
+				if !errors.Is(err, io.EOF) {
+					yield(jm, err)
+				}
+				return
 			}
-			if !yield(jm, err) {
+			if !yield(jm, nil) {
 				return
 			}
 		}
 	}
-
-	return displayJSONMessages(f, out, terminalFd, isTerminal, opts...)
 }
 
 // DisplayJSONMessages is like [DisplayMessages], but allows the caller to
