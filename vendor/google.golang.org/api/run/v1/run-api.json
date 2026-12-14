@@ -3652,7 +3652,7 @@
       }
     }
   },
-  "revision": "20261108",
+  "revision": "20261204",
   "rootUrl": "https://run.googleapis.com/",
   "schemas": {
     "Addressable": {
@@ -5022,6 +5022,10 @@
           ],
           "type": "string"
         },
+        "metrics": {
+          "$ref": "GoogleDevtoolsCloudbuildV1Metrics",
+          "description": "Optional. Custom build metrics configuration."
+        },
         "pool": {
           "$ref": "GoogleDevtoolsCloudbuildV1PoolOption",
           "description": "Optional. Specification for execution on a `WorkerPool`. See [running builds in a private pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-private-pool) for more information."
@@ -5686,6 +5690,18 @@
         },
         "version": {
           "description": "Maven `version` value used when uploading the artifact to Artifact Registry.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GoogleDevtoolsCloudbuildV1Metrics": {
+      "description": "Configuration for custom build metrics.",
+      "id": "GoogleDevtoolsCloudbuildV1Metrics",
+      "properties": {
+        "samplingInterval": {
+          "description": "Optional. Configures the rate at which metrics are sampled during a build. Valid values are between 5s to 60s.",
+          "format": "google-duration",
           "type": "string"
         }
       },
