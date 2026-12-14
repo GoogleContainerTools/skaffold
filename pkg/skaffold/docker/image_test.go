@@ -17,14 +17,18 @@ limitations under the License.
 package docker
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/moby/moby/client"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/config"
 	sErrors "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/errors"
@@ -75,6 +79,97 @@ func TestPush(t *testing.T) {
 			t.CheckErrorAndDeepEqual(test.shouldErr, err, test.expectedDigest, digest)
 		})
 	}
+}
+
+func TestPushDigestFromStatus(t *testing.T) {
+	const (
+		statusDigest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+		auxDigest    = "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+		remoteDigest = "sha256:bb1f952848763dd1f8fcf14231d7a4557775abf3c95e588561bc7a478c94e7e0"
+		status       = "latest: digest: " + statusDigest + " size: 856"
+		aux          = `{"aux":{"Digest":"` + auxDigest + `"}}`
+		progress     = `{"status":"Pushed","id":"layer"}`
+	)
+	statusMessage := func(value string) string { return fmt.Sprintf(`{"status":%q}`, value) }
+	remoteErr := errors.New("registry unavailable")
+	for _, tt := range []struct {
+		name        string
+		refSuffix   string
+		messages    []string
+		wantDigest  string
+		wantOutput  string
+		wantError   string
+		remoteCalls int
+	}{
+		{name: "default tag", messages: []string{progress, statusMessage(status)}, wantDigest: statusDigest, wantOutput: "layer: Pushed\n" + status + "\n"},
+		{name: "explicit tag", refSuffix: ":Release", messages: []string{statusMessage("Release: digest: " + statusDigest + " size: 856")}, wantDigest: statusDigest},
+		{name: "aux before status", messages: []string{aux, statusMessage(status)}, wantDigest: auxDigest},
+		{name: "aux after status", messages: []string{statusMessage(status), aux}, wantDigest: auxDigest},
+		{name: "empty aux after digest", messages: []string{aux, `{"aux":{}}`, statusMessage(status)}, wantDigest: auxDigest},
+		{name: "different tag", refSuffix: ":Release", messages: []string{statusMessage(status)}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "digest reference", refSuffix: "@" + auxDigest, messages: []string{statusMessage(status)}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "invalid digest", messages: []string{statusMessage("latest: digest: sha256:abc size: 856")}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "missing size", messages: []string{statusMessage("latest: digest: " + statusDigest)}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "invalid size", messages: []string{statusMessage(status + " bytes")}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "layer status", messages: []string{fmt.Sprintf(`{"id":"layer","status":%q}`, status)}, wantDigest: remoteDigest, remoteCalls: 1},
+		{name: "registry error", messages: []string{progress}, wantError: remoteErr.Error(), remoteCalls: 1},
+		{name: "daemon error after summary", messages: []string{statusMessage(status), `{"errorDetail":{"message":"push denied"}}`}, wantError: "push denied"},
+		{name: "decode error after summary", messages: []string{statusMessage(status), `{"status":`}, wantError: "unexpected EOF"},
+	} {
+		testutil.Run(t, tt.name, func(t *testutil.T) {
+			t.Override(&DefaultAuthHelper, testAuthHelper{})
+			ref := "localhost:5000/image" + tt.refSuffix
+			var remoteCalls int
+			t.Override(&RemoteDigest, func(actualRef string, _ Config, _ []ocispec.Platform) (string, error) {
+				t.CheckDeepEqual(ref, actualRef)
+				remoteCalls++
+				if tt.wantError == remoteErr.Error() {
+					return "", remoteErr
+				}
+				return remoteDigest, nil
+			})
+
+			response := &pushTestResponse{body: strings.NewReader(strings.Join(tt.messages, "\n"))}
+			api := &pushTestAPI{FakeAPIClient: &testutil.FakeAPIClient{}, response: response}
+			var output bytes.Buffer
+			digest, err := NewLocalDaemon(api, nil, false, nil).Push(context.Background(), &output, ref)
+			if tt.wantError != "" {
+				t.CheckErrorContains(tt.wantError, err)
+			} else {
+				t.CheckNoError(err)
+			}
+			t.CheckDeepEqual(tt.wantDigest, digest)
+			t.CheckDeepEqual(tt.remoteCalls, remoteCalls)
+			t.CheckDeepEqual(true, response.closed)
+			if tt.wantOutput != "" {
+				t.CheckDeepEqual(tt.wantOutput, output.String())
+			}
+		})
+	}
+}
+
+type pushTestAPI struct {
+	*testutil.FakeAPIClient
+	response client.ImagePushResponse
+}
+
+func (api *pushTestAPI) ImagePush(context.Context, string, client.ImagePushOptions) (client.ImagePushResponse, error) {
+	return api.response, nil
+}
+
+type pushTestResponse struct {
+	client.ImagePushResponse
+	body   io.Reader
+	closed bool
+}
+
+func (response *pushTestResponse) Read(buf []byte) (int, error) {
+	return response.body.Read(buf)
+}
+
+func (response *pushTestResponse) Close() error {
+	response.closed = true
+	return nil
 }
 
 func TestDoNotPushAlreadyPushed(t *testing.T) {
