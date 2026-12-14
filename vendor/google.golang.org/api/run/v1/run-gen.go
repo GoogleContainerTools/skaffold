@@ -2168,6 +2168,8 @@ type GoogleDevtoolsCloudbuildV1BuildOptions struct {
 	//   "E2_MEDIUM" - E2 machine with 1 CPU.
 	//   "E2_STANDARD_2" - E2 machine with 2 CPUs.
 	MachineType string `json:"machineType,omitempty"`
+	// Metrics: Optional. Custom build metrics configuration.
+	Metrics *GoogleDevtoolsCloudbuildV1Metrics `json:"metrics,omitempty"`
 	// Pool: Optional. Specification for execution on a `WorkerPool`. See running
 	// builds in a private pool
 	// (https://cloud.google.com/build/docs/private-pools/run-builds-in-private-pool)
@@ -2998,6 +3000,29 @@ type GoogleDevtoolsCloudbuildV1MavenArtifact struct {
 
 func (s GoogleDevtoolsCloudbuildV1MavenArtifact) MarshalJSON() ([]byte, error) {
 	type NoMethod GoogleDevtoolsCloudbuildV1MavenArtifact
+	return gensupport.MarshalJSON(NoMethod(s), s.ForceSendFields, s.NullFields)
+}
+
+// GoogleDevtoolsCloudbuildV1Metrics: Configuration for custom build metrics.
+type GoogleDevtoolsCloudbuildV1Metrics struct {
+	// SamplingInterval: Optional. Configures the rate at which metrics are sampled
+	// during a build. Valid values are between 5s to 60s.
+	SamplingInterval string `json:"samplingInterval,omitempty"`
+	// ForceSendFields is a list of field names (e.g. "SamplingInterval") to
+	// unconditionally include in API requests. By default, fields with empty or
+	// default values are omitted from API requests. See
+	// https://pkg.go.dev/google.golang.org/api#hdr-ForceSendFields for more
+	// details.
+	ForceSendFields []string `json:"-"`
+	// NullFields is a list of field names (e.g. "SamplingInterval") to include in
+	// API requests with the JSON null value. By default, fields with empty values
+	// are omitted from API requests. See
+	// https://pkg.go.dev/google.golang.org/api#hdr-NullFields for more details.
+	NullFields []string `json:"-"`
+}
+
+func (s GoogleDevtoolsCloudbuildV1Metrics) MarshalJSON() ([]byte, error) {
+	type NoMethod GoogleDevtoolsCloudbuildV1Metrics
 	return gensupport.MarshalJSON(NoMethod(s), s.ForceSendFields, s.NullFields)
 }
 
