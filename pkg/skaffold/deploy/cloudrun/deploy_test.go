@@ -1072,6 +1072,7 @@ func TestDeployServiceWithSandboxes(tOuter *testing.T) {
 		}`
 
 		var gotGet, gotPut bool
+		var sent run.Service
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != servicePath {
 				http.Error(w, "unexpected path: "+r.URL.Path, http.StatusNotFound)
@@ -1084,6 +1085,10 @@ func TestDeployServiceWithSandboxes(tOuter *testing.T) {
 				_, _ = w.Write([]byte(serviceWithSandboxesJSON))
 			case http.MethodPut:
 				gotPut = true
+				if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write([]byte(serviceWithSandboxesJSON))
 			default:
@@ -1107,19 +1112,30 @@ func TestDeployServiceWithSandboxes(tOuter *testing.T) {
 		deployer.clientOptions = append(deployer.clientOptions, option.WithEndpoint(ts.URL), option.WithoutAuthentication())
 		deployer.useGcpOptions = false
 
-		manifestBytes, err := json.Marshal(&run.Service{
-			ApiVersion: "serving.knative.dev/v1",
-			Kind:       "Service",
-			Metadata:   &run.ObjectMeta{Name: "test-service"},
-		})
-		t.CheckNoError(err)
+		// Start with a user manifest so an unsupported field cannot disappear
+		// while constructing the test input with the client library.
+		manifestBytes := []byte(`apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: test-service
+spec:
+  template:
+    spec:
+      containers:
+        - image: gcr.io/testProject/app
+          sandboxLauncher: true
+`)
 
 		manifestsByConfig := manifest.NewManifestListByConfig()
 		manifestsByConfig.Add(configName, manifest.ManifestList{manifestBytes})
 
-		err = deployer.Deploy(context.Background(), io.Discard, []graph.Artifact{}, manifestsByConfig)
+		err := deployer.Deploy(context.Background(), io.Discard, []graph.Artifact{}, manifestsByConfig)
 		t.CheckNoError(err)
 		t.CheckDeepEqual(true, gotGet)
 		t.CheckDeepEqual(true, gotPut)
+		if sent.Spec == nil || sent.Spec.Template == nil || sent.Spec.Template.Spec == nil || len(sent.Spec.Template.Spec.Containers) != 1 {
+			t.Fatal("expected one container in the Cloud Run update")
+		}
+		t.CheckDeepEqual(true, sent.Spec.Template.Spec.Containers[0].SandboxLauncher)
 	})
 }
