@@ -18,6 +18,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	"github.com/spf13/cobra"
@@ -42,7 +43,7 @@ func NewCmdVerify() *cobra.Command {
 }
 
 func doVerify(ctx context.Context, out io.Writer) error {
-	return withRunner(ctx, out, func(r runner.Runner, configs []util.VersionedConfig) error {
+	err := withRunner(ctx, out, func(r runner.Runner, configs []util.VersionedConfig) error {
 		buildArtifacts, err := getBuildArtifactsAndSetTagsForVerify(configs, r.ApplyDefaultRepo)
 		if err != nil {
 			tips.PrintUseRunVsDeploy(out)
@@ -56,6 +57,10 @@ func doVerify(ctx context.Context, out io.Writer) error {
 
 		return r.VerifyAndLog(ctx, out, buildArtifacts)
 	})
+	if ctx.Err() == context.Canceled {
+		return errors.New("verification interrupted")
+	}
+	return err
 }
 
 func getBuildArtifactsAndSetTagsForVerify(configs []util.VersionedConfig, defaulterFn DefaultRepoFn) ([]graph.Artifact, error) {
