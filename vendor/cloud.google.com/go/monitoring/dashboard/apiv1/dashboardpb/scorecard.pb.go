@@ -66,31 +66,26 @@ type Scorecard struct {
 	// As an example, consider a scorecard with the following four thresholds:
 	//
 	// ```
-	//
-	//	{
-	//	  value: 90,
-	//	  category: 'DANGER',
-	//	  trigger: 'ABOVE',
-	//	},
-	//
-	//	{
-	//	  value: 70,
-	//	  category: 'WARNING',
-	//	  trigger: 'ABOVE',
-	//	},
-	//
-	//	{
-	//	  value: 10,
-	//	  category: 'DANGER',
-	//	  trigger: 'BELOW',
-	//	},
-	//
-	//	{
-	//	  value: 20,
-	//	  category: 'WARNING',
-	//	  trigger: 'BELOW',
-	//	}
-	//
+	// {
+	//   value: 90,
+	//   category: 'DANGER',
+	//   trigger: 'ABOVE',
+	// },
+	// {
+	//   value: 70,
+	//   category: 'WARNING',
+	//   trigger: 'ABOVE',
+	// },
+	// {
+	//   value: 10,
+	//   category: 'DANGER',
+	//   trigger: 'BELOW',
+	// },
+	// {
+	//   value: 20,
+	//   category: 'WARNING',
+	//   trigger: 'BELOW',
+	// }
 	// ```
 	//
 	// Then: values less than or equal to 10 would put the scorecard in a DANGER
