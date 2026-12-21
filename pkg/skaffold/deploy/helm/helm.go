@@ -386,7 +386,11 @@ func (h *Deployer) Dependencies() ([]string, error) {
 
 	for _, release := range h.Releases {
 		r := release
-		deps = append(deps, r.ValuesFiles...)
+		for _, vf := range r.ValuesFiles {
+			if !strings.HasPrefix(vf, ":chart:") {
+				deps = append(deps, vf)
+			}
+		}
 
 		if r.ChartPath == "" {
 			// chart path is only a dependency if it exists on the local filesystem
@@ -518,6 +522,29 @@ func (h *Deployer) deployRelease(ctx context.Context, out io.Writer, releaseName
 		helmVersion: helmVersion,
 		repo:        repo,
 		version:     chartVersion,
+	}
+
+	var tempFiles []func()
+	defer func() {
+		for _, cleanup := range tempFiles {
+			cleanup()
+		}
+	}()
+	// Copy the slice so temporary paths do not replace the configured values files.
+	r.ValuesFiles = append([]string(nil), r.ValuesFiles...)
+	for i, vf := range r.ValuesFiles {
+		if strings.HasPrefix(vf, ":chart:") {
+			if r.RemoteChart == "" {
+				return nil, nil, fmt.Errorf(":chart: values files require a remoteChart")
+			}
+			fileInChart := strings.TrimPrefix(vf, ":chart:")
+			localPath, cleanup, err := helm.PullAndExtractChartFile(ctx, h, r.RemoteChart, chartVersion, repo, fileInChart)
+			if err != nil {
+				return nil, nil, fmt.Errorf("failed to extract %s from remote chart: %w", fileInChart, err)
+			}
+			r.ValuesFiles[i] = localPath
+			tempFiles = append(tempFiles, cleanup)
+		}
 	}
 
 	opts.namespace, err = helm.ReleaseNamespace(h.namespace, r)

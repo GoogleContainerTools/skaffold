@@ -298,3 +298,39 @@ The `helm` type offers the following options:
 Each `release` includes the following fields:
 
 {{< schema root="HelmRelease" >}}
+
+## Using values files from remote Helm charts
+
+To use an additional values file bundled inside a remote chart during deployment,
+prefix its name with `:chart:` in `valuesFiles`:
+
+```yaml
+deploy:
+  helm:
+    releases:
+      - name: my-remote-release
+        remoteChart: oci://harbor.example.com/myrepo/mychart
+        version: 1.2.3
+        valuesFiles:
+          - ":chart:values-prod.yaml"
+          - "local-overrides.yaml"
+```
+
+Skaffold pulls the chart, extracts `values-prod.yaml`, and passes it to Helm before
+`local-overrides.yaml`. Files retain their order in `valuesFiles`, so later files
+can override earlier ones. Temporary files are removed after deployment, including
+when deployment fails.
+
+For charts hosted in a Helm repository, set `remoteChart` to the chart name and
+`repo` to the repository URL. The pull uses the release's version and repository
+settings, along with the configured global Helm flags. If `version` is omitted,
+Helm selects the chart version using its default behavior.
+
+### Limitations
+
+- The `:chart:` syntax requires `remoteChart` and is supported by the Helm deployer
+  during deployment; it does not apply to `skaffold render` or `manifests.helm`.
+- The requested file must be a regular file directly inside the chart's root
+  directory (for example, `mychart/values-prod.yaml` in the archive).
+  Subdirectories and symbolic links are not supported.
+- Skaffold pulls the chart separately for each `:chart:` values file on each deployment.
