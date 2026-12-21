@@ -6,122 +6,97 @@ import (
 	"github.com/buildpacks/pack/internal/config"
 )
 
-type KnownBuilder struct {
+// TrustedBuilders is a flat list of builder image names that are trusted by default.
+// Tagless entries trust every tag in their repository; tagged entries require an exact match.
+var TrustedBuilders = []string{
+	"gcr.io/buildpacks/builder:google-22",
+	"heroku/builder:26",
+	"heroku/builder:24",
+	"heroku/builder:22",
+	"heroku/builder:20",
+	"paketobuildpacks/builder-jammy-base",
+	"paketobuildpacks/builder-jammy-full",
+	"paketobuildpacks/builder-jammy-tiny",
+	"paketobuildpacks/builder-jammy-buildpackless-static",
+	"paketobuildpacks/ubuntu-noble-builder",
+	"paketobuildpacks/ubuntu-resolute-builder",
+	"paketobuildpacks/builder-ubi8-base",
+	"paketobuildpacks/ubi-9-builder",
+	"paketobuildpacks/ubi-10-builder",
+}
+
+// SuggestedBuilder contains display metadata for recommended builders.
+type SuggestedBuilder struct {
 	Vendor             string
 	Image              string
 	DefaultDescription string
-	Suggested          bool
-	Trusted            bool
 }
 
-var KnownBuilders = []KnownBuilder{
+// SuggestedBuilders is the list of builders shown by `builder suggest`.
+var SuggestedBuilders = []SuggestedBuilder{
 	{
 		Vendor:             "Google",
 		Image:              "gcr.io/buildpacks/builder:google-22",
 		DefaultDescription: "Ubuntu 22.04 base image with buildpacks for .NET, Dart, Go, Java, Node.js, PHP, Python, and Ruby",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Heroku",
 		Image:              "heroku/builder:26",
 		DefaultDescription: "Ubuntu 26.04 AMD64+ARM64 base image with buildpacks for .NET, Go, Java, Node.js, PHP, Python, Ruby & Scala.",
-		Suggested:          true,
-		Trusted:            true,
-	},
-	{
-		Vendor:             "Heroku",
-		Image:              "heroku/builder:24",
-		DefaultDescription: "Ubuntu 24.04 AMD64+ARM64 base image with buildpacks for .NET, Go, Java, Node.js, PHP, Python, Ruby & Scala.",
-		Suggested:          false,
-		Trusted:            true,
-	},
-	{
-		Vendor:             "Heroku",
-		Image:              "heroku/builder:22",
-		DefaultDescription: "Ubuntu 22.04 AMD64 base image with buildpacks for .NET, Go, Java, Node.js, PHP, Python, Ruby & Scala.",
-		Suggested:          false,
-		Trusted:            true,
-	},
-	{
-		Vendor:             "Heroku",
-		Image:              "heroku/builder:20",
-		DefaultDescription: "Ubuntu 20.04 AMD64 base image with buildpacks for Go, Java, Node.js, PHP, Python, Ruby & Scala.",
-		Suggested:          false,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/builder-jammy-base",
 		DefaultDescription: "Ubuntu 22.04 Jammy Jellyfish AMD64 small base image with buildpacks for Java, Node.js, Golang, .NET Core, Python & Ruby",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/builder-jammy-full",
 		DefaultDescription: "Ubuntu 22.04 Jammy Jellyfish AMD64 larger base image with buildpacks for Java, Node.js, Golang, .NET Core, Python, Ruby, & PHP",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/builder-jammy-tiny",
 		DefaultDescription: "Ubuntu 22.04 Jammy Jellyfish AMD64 tiny base image (jammy build image, distroless run image) with buildpacks for Golang & Java",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/builder-jammy-buildpackless-static",
 		DefaultDescription: "Ubuntu 22.04 Jammy Jellyfish AMD64 static base image (jammy build image, distroless run image) suitable for static binaries like Golang or Rust",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/ubuntu-noble-builder",
 		DefaultDescription: "Ubuntu 24.04 Noble Numbat AMD64+ARM64 small base image with buildpacks for Java, Golang, Node.js, .NET Core, PHP, Python and Ruby",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/ubuntu-resolute-builder",
 		DefaultDescription: "Ubuntu 26.04 AMD64+ARM64 Resolute Raccoon small base image with buildpacks for Java, Golang, Node.js, .NET Core, PHP and Ruby",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/builder-ubi8-base",
 		DefaultDescription: "Universal Base Image (RHEL8) with buildpacks to build Node.js or Java runtimes. Support also the new extension feature (aka apply Dockerfile)",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/ubi-9-builder",
 		DefaultDescription: "Universal Base Image (RHEL9) AMD64+ARM64 with buildpacks to build Node.js runtimes.",
-		Suggested:          true,
-		Trusted:            true,
 	},
 	{
 		Vendor:             "Paketo Buildpacks",
 		Image:              "paketobuildpacks/ubi-10-builder",
 		DefaultDescription: "Universal Base Image (RHEL10) AMD64+ARM64 with buildpacks to build Node.js runtimes.",
-		Suggested:          true,
-		Trusted:            true,
 	},
 }
 
 func IsKnownTrustedBuilder(builderName string) bool {
-	for _, knownBuilder := range KnownBuilders {
-		if builderName == knownBuilder.Image && knownBuilder.Trusted {
-			return true
-		}
+	builderReference, err := name.ParseReference(builderName, name.WithDefaultTag(""))
+	if err != nil {
+		return false
 	}
-	return false
+	return matchesAnyKnownTrustedBuilder(builderReference)
 }
 
 func IsTrustedBuilder(cfg config.Config, builderName string) (bool, error) {
@@ -129,20 +104,45 @@ func IsTrustedBuilder(cfg config.Config, builderName string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+
+	if matchesAnyKnownTrustedBuilder(builderReference) {
+		return true, nil
+	}
+
 	for _, trustedBuilder := range cfg.TrustedBuilders {
 		trustedBuilderReference, err := name.ParseReference(trustedBuilder.Name, name.WithDefaultTag(""))
 		if err != nil {
 			return false, err
 		}
-		if trustedBuilderReference.Identifier() != "" {
-			if builderReference.Name() == trustedBuilderReference.Name() {
-				return true, nil
-			}
-		} else {
-			if builderReference.Context().RepositoryStr() == trustedBuilderReference.Context().RepositoryStr() {
-				return true, nil
-			}
+		if referencesMatch(builderReference, trustedBuilderReference) {
+			return true, nil
 		}
 	}
+
 	return false, nil
+}
+
+func matchesAnyKnownTrustedBuilder(builderReference name.Reference) bool {
+	for _, trustedBuilderName := range TrustedBuilders {
+		trustedBuilderReference, err := name.ParseReference(trustedBuilderName, name.WithDefaultTag(""))
+		if err != nil {
+			continue
+		}
+		if referencesMatch(builderReference, trustedBuilderReference) {
+			return true
+		}
+	}
+	return false
+}
+
+// referencesMatch reports whether builderReference is trusted by trustedBuilderReference.
+// Tagless trusted entries match any tag in the same repository; tagged entries require an exact match.
+// Both comparisons include the registry: RepositoryStr would drop it, which would trust the same
+// repository path served by any registry, and trusting a builder puts registry credentials on its
+// build image. Trusting a mirror therefore means naming it in full.
+func referencesMatch(builderReference, trustedBuilderReference name.Reference) bool {
+	if trustedBuilderReference.Identifier() != "" {
+		return builderReference.Name() == trustedBuilderReference.Name()
+	}
+	return builderReference.Context().Name() == trustedBuilderReference.Context().Name()
 }

@@ -109,7 +109,7 @@ func ForwardResponseStream(ctx context.Context, mux *ServeMux, marshaler Marshal
 		if err != nil {
 			if errors.Is(err, http.ErrNotSupported) {
 				grpclog.Errorf("Flush not supported in %T", w)
-				http.Error(w, "unexpected type of web server", http.StatusInternalServerError)
+				handleForwardResponseStreamError(ctx, wroteHeader, marshaler, w, req, mux, status.Error(codes.Internal, "unexpected type of web server"), delimiter)
 				return
 			}
 			grpclog.Errorf("Failed to flush response to client: %v", err)
@@ -171,7 +171,11 @@ func ForwardResponseMessage(ctx context.Context, mux *ServeMux, marshaler Marsha
 		w.Header().Set("Transfer-Encoding", "chunked")
 	}
 
-	contentType := marshaler.ContentType(resp)
+	var initialBody any = resp
+	if rb, ok := resp.(responseBody); ok {
+		initialBody = rb.XXX_ResponseBody()
+	}
+	contentType := marshaler.ContentType(initialBody)
 	w.Header().Set("Content-Type", contentType)
 
 	if err := handleForwardResponseOptions(ctx, w, resp, opts); err != nil {
@@ -184,12 +188,16 @@ func ForwardResponseMessage(ctx context.Context, mux *ServeMux, marshaler Marsha
 		HTTPError(ctx, mux, marshaler, w, req, err)
 		return
 	}
-	var buf []byte
+	var body any = respRw
 	if rb, ok := respRw.(responseBody); ok {
-		buf, err = marshaler.Marshal(rb.XXX_ResponseBody())
-	} else {
-		buf, err = marshaler.Marshal(respRw)
+		body = rb.XXX_ResponseBody()
 	}
+	if vals := w.Header()["Content-Type"]; len(vals) == 1 && vals[0] == contentType {
+		if bodyContentType := marshaler.ContentType(body); bodyContentType != contentType {
+			w.Header().Set("Content-Type", bodyContentType)
+		}
+	}
+	buf, err := marshaler.Marshal(body)
 	if err != nil {
 		grpclog.Errorf("Marshal error: %v", err)
 		HTTPError(ctx, mux, marshaler, w, req, err)
@@ -210,11 +218,30 @@ func ForwardResponseMessage(ctx context.Context, mux *ServeMux, marshaler Marsha
 }
 
 func requestAcceptsTrailers(req *http.Request) bool {
-	// "Te", not "TE": Header.Get canonicalises the key it is given, and a key that is already
-	// canonical is returned as is, while any other spelling costs an allocated copy on every
-	// call. This one runs once per response.
-	te := req.Header.Get("Te")
-	return strings.Contains(strings.ToLower(te), "trailers")
+	// RFC 9110 section 10.1.4: "trailers" must be a complete TE list member.
+	// A transfer coding's quoted parameters can themselves contain commas.
+	for _, value := range req.Header.Values("Te") {
+		start := 0
+		quoted := false
+		for i := 0; i <= len(value); i++ {
+			if i == len(value) || (value[i] == ',' && !quoted) {
+				if strings.EqualFold(textproto.TrimString(value[start:i]), "trailers") {
+					return true
+				}
+				start = i + 1
+				continue
+			}
+			switch value[i] {
+			case '"':
+				quoted = !quoted
+			case '\\':
+				if quoted {
+					i++ // Skip the escaped byte.
+				}
+			}
+		}
+	}
+	return false
 }
 
 func handleForwardResponseOptions(ctx context.Context, w http.ResponseWriter, resp proto.Message, opts []func(context.Context, http.ResponseWriter, proto.Message) error) error {

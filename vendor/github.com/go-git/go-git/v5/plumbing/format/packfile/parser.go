@@ -352,56 +352,157 @@ func (p *Parser) indexObjects() error {
 	return nil
 }
 
+// resolveDeltas resolves every entry of the pack and reports it to the
+// observers.
+//
+// The hash of a delta is only known once the delta has been applied, so a
+// REF delta whose base is another delta of this pack cannot be linked to
+// that base while indexing. When such a REF delta is written before its
+// base can be resolved, it is deferred and resolved right after the entry
+// that turns out to be its base. Git accepts REF deltas in any order, as
+// index-pack resolves them from each base down to its dependents.
 func (p *Parser) resolveDeltas() error {
 	buf := sync.GetBytesBuffer()
 	defer sync.PutBytesBuffer(buf)
 
-	for _, obj := range p.oi {
-		if err := checkDeltaChainDepth(obj); err != nil {
-			return err
-		}
+	var ready []*objectInfo
+	resolveReady := func() error {
+		for len(ready) > 0 {
+			next := ready[len(ready)-1]
+			ready = ready[:len(ready)-1]
 
-		buf.Reset()
-		buf.Grow(growHint(obj.Length))
-		err := p.get(obj, buf)
+			var err error
+			ready, err = p.resolveEntry(next, buf, ready)
+			var missing *missingBaseError
+			if errors.As(err, &missing) {
+				return missing.err
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	for _, obj := range p.oi {
+		var err error
+		ready, err = p.resolveEntry(obj, buf, ready[:0])
+		var missing *missingBaseError
+		if errors.As(err, &missing) {
+			obj.Deferred = true
+			continue
+		}
 		if err != nil {
 			return err
 		}
 
-		if err := p.onInflatedObjectHeader(obj.Type, obj.Length, obj.Offset); err != nil {
+		if err := resolveReady(); err != nil {
 			return err
 		}
+	}
 
-		if err := p.onInflatedObjectContent(obj.SHA1, obj.Offset, obj.Crc32, nil); err != nil {
-			return err
+	// The base of an entry that is still deferred is neither in the pack
+	// nor in the storage. Resolving it reports the missing base.
+	for _, obj := range p.oi {
+		if !obj.Deferred {
+			continue
 		}
 
-		if !obj.IsDelta() && len(obj.Children) > 0 {
-			// Dealing with an io.ReaderAt object, means we can
-			// create it once and reuse across all children.
-			r := bytes.NewReader(buf.Bytes())
-			for _, child := range obj.Children {
-				if err := checkDeltaChainDepth(child); err != nil {
-					return err
-				}
-				// Even though we are discarding the output, we still need to read it to
-				// so that the scanner can advance to the next object, and the SHA1 can be
-				// calculated.
-				if err := p.resolveObject(io.Discard, child, r); err != nil {
-					return err
-				}
-				p.resolveExternalRef(child)
-			}
+		obj.Deferred = false
+		ready = append(ready[:0], obj)
+		if err := resolveReady(); err != nil {
+			return err
+		}
+	}
 
-			// Remove the delta from the cache.
-			if obj.DiskType.IsDelta() && !p.scanner.IsSeekable {
-				delete(p.deltas, obj.Offset)
-			}
+	// An entry resolved against a copy of its base in the storage joins a
+	// longer chain when a pack entry later resolves to that base. Its own
+	// dependents were resolved before that, so check where they ended up.
+	for _, obj := range p.oi {
+		if err := checkDeltaChainDepth(obj); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
+
+// resolveEntry resolves obj, reports it to the observers and hashes the
+// deltas that use it as base. The deferred entries that can be resolved as
+// a result are appended to ready, which is returned.
+func (p *Parser) resolveEntry(
+	obj *objectInfo,
+	buf *bytes.Buffer,
+	ready []*objectInfo,
+) ([]*objectInfo, error) {
+	if err := checkDeltaChainDepth(obj); err != nil {
+		return ready, err
+	}
+
+	buf.Reset()
+	if !obj.DiskType.IsDelta() {
+		buf.Grow(growHint(obj.Length))
+	}
+	err := p.get(obj, buf)
+	if err != nil {
+		return ready, err
+	}
+	p.resolveExternalRef(obj)
+
+	if err := p.onInflatedObjectHeader(obj.Type, obj.Length, obj.Offset); err != nil {
+		return ready, err
+	}
+
+	if err := p.onInflatedObjectContent(obj.SHA1, obj.Offset, obj.Crc32, nil); err != nil {
+		return ready, err
+	}
+
+	if !obj.IsDelta() && len(obj.Children) > 0 {
+		// Dealing with an io.ReaderAt object, means we can
+		// create it once and reuse across all children.
+		r := bytes.NewReader(buf.Bytes())
+		for _, child := range obj.Children {
+			if child.Deferred {
+				child.Deferred = false
+				ready = append(ready, child)
+			}
+
+			if err := checkDeltaChainDepth(child); err != nil {
+				return ready, err
+			}
+
+			// A child resolved ahead of obj is already hashed and stored.
+			if child.SHA1 != plumbing.ZeroHash {
+				continue
+			}
+
+			// Even though we are discarding the output, we still need to read it to
+			// so that the scanner can advance to the next object, and the SHA1 can be
+			// calculated.
+			if err := p.resolveObject(io.Discard, child, r); err != nil {
+				return ready, err
+			}
+			p.resolveExternalRef(child)
+		}
+
+		// Remove the delta from the cache.
+		if obj.DiskType.IsDelta() && !p.scanner.IsSeekable {
+			delete(p.deltas, obj.Offset)
+		}
+	}
+
+	return ready, nil
+}
+
+// missingBaseError is returned by get when the external base of a REF delta
+// is not available: it is not a resolved entry of the pack and is not in
+// the storage either. It carries the error to report if the base never
+// shows up.
+type missingBaseError struct {
+	err error
+}
+
+func (e *missingBaseError) Error() string { return e.err.Error() }
 
 func checkDeltaChainDepth(o *objectInfo) error {
 	var depth int
@@ -417,10 +518,10 @@ func checkDeltaChainDepth(o *objectInfo) error {
 func (p *Parser) resolveExternalRef(o *objectInfo) {
 	if ref, ok := p.oiByHash[o.SHA1]; ok && ref.ExternalRef {
 		p.oiByHash[o.SHA1] = o
-		o.Children = ref.Children
-		for _, c := range o.Children {
+		for _, c := range ref.Children {
 			c.Parent = o
 		}
+		o.Children = append(o.Children, ref.Children...)
 	}
 }
 
@@ -438,6 +539,9 @@ func (p *Parser) get(o *objectInfo, buf *bytes.Buffer) (err error) {
 	if p.storage != nil && !o.Type.IsDelta() {
 		var e plumbing.EncodedObject
 		e, err = p.storage.EncodedObject(plumbing.AnyObject, o.SHA1)
+		if o.ExternalRef && errors.Is(err, plumbing.ErrObjectNotFound) {
+			return &missingBaseError{err: err}
+		}
 		if err != nil {
 			return err
 		}
@@ -457,17 +561,17 @@ func (p *Parser) get(o *objectInfo, buf *bytes.Buffer) (err error) {
 
 	if o.ExternalRef {
 		// we were not able to resolve a ref in a thin pack
-		return ErrReferenceDeltaNotFound
+		return &missingBaseError{err: ErrReferenceDeltaNotFound}
 	}
 
 	if o.DiskType.IsDelta() {
 		b := sync.GetBytesBuffer()
 		defer sync.PutBytesBuffer(b)
-		buf.Grow(growHint(o.Length))
 		err := p.get(o.Parent, b)
 		if err != nil {
 			return err
 		}
+		buf.Grow(growHint(o.Length))
 
 		err = p.resolveObject(buf, o, bytes.NewReader(b.Bytes()))
 		if err != nil {
@@ -627,6 +731,7 @@ type objectInfo struct {
 	Type        plumbing.ObjectType
 	DiskType    plumbing.ObjectType
 	ExternalRef bool // indicates this is an external reference in a thin pack file
+	Deferred    bool // indicates this is waiting for its base to be resolved
 
 	Crc32 uint32
 

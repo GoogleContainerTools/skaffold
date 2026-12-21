@@ -1,5 +1,13 @@
 # Changes
 
+## [0.24.7](https://github.com/googleapis/google-cloud-go/compare/auth/v0.24.6...auth/v0.24.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **auth/credentials/idtoken:** Authenticate IAM requests and honor custom HTTP client ([#21147](https://github.com/googleapis/google-cloud-go/issues/21147)) ([873a517](https://github.com/googleapis/google-cloud-go/commit/873a5177e129690153229417fa5fb151618cc052)), refs [#19939](https://github.com/googleapis/google-cloud-go/issues/19939)
+* **auth/credentials/idtoken:** Validate universe domain and return file read errors ([#21100](https://github.com/googleapis/google-cloud-go/issues/21100)) ([56a589d](https://github.com/googleapis/google-cloud-go/commit/56a589d7cdf39f958af4daa566de822b0057de76))
+
 ## [0.24.6](https://github.com/googleapis/google-cloud-go/compare/auth/v0.24.5...auth/v0.24.6) (2026-12-10)
 
 

@@ -43,7 +43,7 @@ type CreateDashboardRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The project on which to execute the request. The format is:
 	//
-	//	projects/[PROJECT_ID_OR_NUMBER]
+	//     projects/[PROJECT_ID_OR_NUMBER]
 	//
 	// The `[PROJECT_ID_OR_NUMBER]` must match the dashboard resource name.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
@@ -112,7 +112,7 @@ type ListDashboardsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The scope of the dashboards to list. The format is:
 	//
-	//	projects/[PROJECT_ID_OR_NUMBER]
+	//     projects/[PROJECT_ID_OR_NUMBER]
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// A positive number that is the maximum number of results to return.
 	// If unspecified, a default of 1000 is used.
@@ -239,9 +239,9 @@ type GetDashboardRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The resource name of the Dashboard. The format is one of:
 	//
-	//   - `dashboards/[DASHBOARD_ID]` (for system dashboards)
-	//   - `projects/[PROJECT_ID_OR_NUMBER]/dashboards/[DASHBOARD_ID]`
-	//     (for custom dashboards).
+	//  -  `dashboards/[DASHBOARD_ID]` (for system dashboards)
+	//  -  `projects/[PROJECT_ID_OR_NUMBER]/dashboards/[DASHBOARD_ID]`
+	//       (for custom dashboards).
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -289,7 +289,7 @@ type DeleteDashboardRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The resource name of the Dashboard. The format is:
 	//
-	//	projects/[PROJECT_ID_OR_NUMBER]/dashboards/[DASHBOARD_ID]
+	//     projects/[PROJECT_ID_OR_NUMBER]/dashboards/[DASHBOARD_ID]
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
