@@ -19,12 +19,13 @@ package helm
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/graph"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/schema/latest"
@@ -126,11 +127,11 @@ func ReleaseNamespace(namespace string, release latest.HelmRelease) (string, err
 }
 
 // PullAndExtractChartFile pulls a remote Helm chart and extracts a file from it (e.g., values-prod.yaml).
-// chartRef: the remote chart reference (e.g., oci://...)
-// version: the chart version
-// fileInChart: the file to extract (e.g., values-prod.yaml)
 // Returns the path to the extracted file, and a cleanup function.
-func PullAndExtractChartFile(chartRef, version, fileInChart string) (string, func(), error) {
+func PullAndExtractChartFile(ctx context.Context, h Client, chartRef, version, repo, fileInChart string) (string, func(), error) {
+	if fileInChart == "" || fileInChart == "." || fileInChart == ".." || strings.ContainsAny(fileInChart, `/\`) {
+		return "", nil, fmt.Errorf("chart values file %q must be a file in the chart root", fileInChart)
+	}
 	tmpDir, err := os.MkdirTemp("", "skaffold-helm-pull-*")
 	if err != nil {
 		return "", nil, err
@@ -144,10 +145,15 @@ func PullAndExtractChartFile(chartRef, version, fileInChart string) (string, fun
 	}()
 
 	// Pull the chart
-	pullArgs := []string{"pull", chartRef, "--version", version, "--destination", tmpDir}
-	cmd := exec.Command("helm", pullArgs...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", nil, fmt.Errorf("failed to pull chart: %v\n%s", err, string(out))
+	pullArgs := []string{"pull", chartRef, "--destination", tmpDir}
+	if version != "" {
+		pullArgs = append(pullArgs, "--version", version)
+	}
+	if repo != "" {
+		pullArgs = append(pullArgs, "--repo", repo)
+	}
+	if err := Exec(ctx, h, io.Discard, false, nil, pullArgs...); err != nil {
+		return "", nil, fmt.Errorf("failed to pull chart: %w", err)
 	}
 
 	// Find the .tgz file
@@ -176,6 +182,7 @@ func PullAndExtractChartFile(chartRef, version, fileInChart string) (string, fun
 	if err != nil {
 		return "", nil, err
 	}
+	defer gzReader.Close()
 	tarReader := tar.NewReader(gzReader)
 
 	var extractedPath string
@@ -188,16 +195,20 @@ func PullAndExtractChartFile(chartRef, version, fileInChart string) (string, fun
 			return "", nil, err
 		}
 		// Chart files are inside a top-level dir, e.g. united/values-prod.yaml
-pathParts := strings.Split(filepath.ToSlash(hdr.Name), "/")
-if hdr.Typeflag == tar.TypeReg && len(pathParts) == 2 && pathParts[1] == fileInChart {
+		pathParts := strings.Split(hdr.Name, "/")
+		if hdr.Typeflag == tar.TypeReg && len(pathParts) == 2 && pathParts[0] != "" && pathParts[0] != "." && pathParts[0] != ".." && pathParts[1] == fileInChart {
 			extractedPath = filepath.Join(tmpDir, fileInChart)
 			outFile, err := os.Create(extractedPath)
 			if err != nil {
 				return "", nil, err
 			}
-			defer outFile.Close()
-			if _, err := io.Copy(outFile, tarReader); err != nil {
-				return "", nil, err
+			_, copyErr := io.Copy(outFile, tarReader)
+			closeErr := outFile.Close()
+			if copyErr != nil {
+				return "", nil, copyErr
+			}
+			if closeErr != nil {
+				return "", nil, closeErr
 			}
 			break
 		}

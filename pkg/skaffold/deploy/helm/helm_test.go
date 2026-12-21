@@ -1375,6 +1375,14 @@ func TestHelmDependencies(t *testing.T) {
 			},
 		},
 		{
+			description: "chart values are not local dependencies",
+			remote:      true,
+			valuesFiles: []string{":chart:values-prod.yaml", "/folder/values.yaml"},
+			expected: func(folder *testutil.TempDir) []string {
+				return []string{"/folder/values.yaml"}
+			},
+		},
+		{
 			description:           "no deps for remote chart path",
 			skipBuildDependencies: false,
 			files:                 []string{"Chart.yaml"},
