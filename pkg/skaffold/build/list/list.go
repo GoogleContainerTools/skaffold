@@ -82,13 +82,22 @@ func Files(workspace string, patterns, excludes []string) ([]string, error) {
 // notExcluded creates a walk.Predicate that matches file system entries
 // only if they don't match a list of exclusion patterns.
 func notExcluded(workspace string, excludes []string) walk.Predicate {
+	// Matched paths are relative and clean, so an exclude such as `./foo/*` has to be cleaned to match them.
+	// Empty excludes are skipped: they match nothing, but would be cleaned to `.` and exclude the whole workspace.
+	var cleaned []string
+	for _, exclude := range excludes {
+		if exclude != "" {
+			cleaned = append(cleaned, filepath.Clean(exclude))
+		}
+	}
+
 	return func(path string, info walk.Dirent) (bool, error) {
 		relPath, err := filepath.Rel(workspace, path)
 		if err != nil {
 			return false, err
 		}
 
-		for _, exclude := range excludes {
+		for _, exclude := range cleaned {
 			matches, err := doublestar.PathMatch(exclude, relPath)
 			if err != nil {
 				return false, err
