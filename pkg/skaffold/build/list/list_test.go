@@ -165,6 +165,39 @@ func TestFiles(t *testing.T) {
 			excludes:    []string{"**/*.go"},
 		},
 		{
+			description: "exclude with leading ./",
+			workspace:   tmpDir.Root(),
+			patterns:    []string{"./sub1/*"},
+			excludes:    []string{"./sub1/sub2/*"},
+			expectedFiles: []string{
+				"sub1/bar.yaml",
+				"sub1/baz.yaml",
+				"sub1/foo.go",
+			},
+		},
+		{
+			description: "globstar exclude with leading ./",
+			workspace:   tmpDir.Root(),
+			patterns:    []string{"./**/*.yaml"},
+			excludes:    []string{"./**/baz.yaml"},
+			expectedFiles: []string{
+				"bar.yaml",
+				"sub1/bar.yaml",
+				"sub1/sub2/bar.yaml",
+			},
+		},
+		{
+			description: "empty exclude matches nothing",
+			workspace:   tmpDir.Root(),
+			patterns:    []string{"."},
+			excludes:    []string{"", "sub1"},
+			expectedFiles: []string{
+				"bar.yaml",
+				"baz.yaml",
+				"foo.go",
+			},
+		},
+		{
 			description: "avoid duplicates for overlapping patterns",
 			workspace:   tmpDir.Root(),
 			patterns: []string{
