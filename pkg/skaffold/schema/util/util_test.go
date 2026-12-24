@@ -242,3 +242,18 @@ configs.matrix[1][1]: j2
   name: nameValue
 `, string(out))
 }
+
+func TestFlatMap_UnmarshalYAMLNullValues(t *testing.T) {
+	input := `value: null
+nested:
+  - ~
+literal: "<nil>"
+`
+	var values FlatMap
+	err := yaml.Unmarshal([]byte(input), &values)
+	testutil.CheckErrorAndDeepEqual(t, false, err, FlatMap{
+		"value":     "null",
+		"nested[0]": "null",
+		"literal":   "<nil>",
+	}, values)
+}
