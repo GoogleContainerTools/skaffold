@@ -174,36 +174,85 @@ func expandBuildArgs(nodes []*parser.Node, buildArgs map[string]*string) error {
 		return fmt.Errorf("unable to evaluate build args: %w", err)
 	}
 
-	for i, node := range nodes {
-		if strings.ToLower(node.Value) != command.Arg {
+	// Values of the ARG instructions seen so far, in declaration order.
+	// Walking the instructions in order means a redeclared ARG only affects
+	// the instructions that follow it.
+	var argNames []string
+	argValues := map[string]string{}
+	slex := shell.NewLex('\\')
+
+	for _, node := range nodes {
+		if strings.ToLower(node.Value) == command.Arg {
+			if node.Next == nil {
+				continue
+			}
+
+			// build arg's key and optional default value. The default
+			// may itself contain "=" characters.
+			keyValue := strings.SplitN(node.Next.Value, "=", 2)
+			key := keyValue[0]
+
+			// build arg's value
+			var value string
+			if args[key] != nil {
+				value = *args[key]
+			} else if len(keyValue) > 1 {
+				value = keyValue[1]
+				// A default may reference earlier args, including
+				// with shell parameter expansion, e.g.
+				// ARG IMAGE=${REGISTRY:-docker.io}/golang
+				if strings.Contains(value, "$") {
+					expanded, _, err := slex.ProcessWord(value, shell.EnvsFromSlice(envsFromArgs(argNames, argValues)))
+					if err != nil {
+						return fmt.Errorf("expanding default value of build arg %q: %w", key, err)
+					}
+					value = expanded
+				}
+			} else if previous, ok := argValues[key]; ok {
+				// Redeclaring an ARG without a value (typically
+				// inside a stage) keeps the earlier value.
+				value = previous
+			}
+
+			if _, seen := argValues[key]; !seen {
+				argNames = append(argNames, key)
+			}
+			argValues[key] = value
 			continue
 		}
 
-		// build arg's key
-		keyValue := strings.Split(node.Next.Value, "=")
-		key := keyValue[0]
-
-		// build arg's value
-		var value string
-		if args[key] != nil {
-			value = *args[key]
-		} else if len(keyValue) > 1 {
-			value = keyValue[1]
+		// The image in a FROM instruction may use shell parameter
+		// expansion, e.g. ${REGISTRY:+${REGISTRY}/}python or
+		// ${IMAGE:-busybox:latest}, which util.Expand cannot handle
+		// because it only replaces $key and ${key}. Use the BuildKit
+		// shell lexer, which implements Dockerfile expansion rules.
+		if strings.ToLower(node.Value) == command.From && node.Next != nil && strings.Contains(node.Next.Value, "$") {
+			expanded, _, err := slex.ProcessWord(node.Next.Value, shell.EnvsFromSlice(envsFromArgs(argNames, argValues)))
+			if err != nil {
+				return fmt.Errorf("expanding FROM image %q: %w", node.Next.Value, err)
+			}
+			node.Next.Value = expanded
+			continue
 		}
 
-		for _, node := range nodes[i+1:] {
-			// Stop replacements if an arg is redefined with the same key
-			if strings.ToLower(node.Value) == command.Arg && strings.Split(node.Next.Value, "=")[0] == key {
-				break
-			}
-
-			// replace $key with value
-			for curr := node; curr != nil; curr = curr.Next {
-				curr.Value = util.Expand(curr.Value, key, value)
+		// replace $key with value
+		for curr := node; curr != nil; curr = curr.Next {
+			for _, key := range argNames {
+				curr.Value = util.Expand(curr.Value, key, argValues[key])
 			}
 		}
 	}
 	return nil
+}
+
+// envsFromArgs renders the ARG values seen so far as "key=value" pairs
+// for the BuildKit shell lexer.
+func envsFromArgs(argNames []string, argValues map[string]string) []string {
+	envs := make([]string, 0, len(argNames))
+	for _, key := range argNames {
+		envs = append(envs, key+"="+argValues[key])
+	}
+	return envs
 }
 
 func expandSrcGlobPatterns(workspace string, cpCmds []*copyCommand) ([]FromTo, error) {

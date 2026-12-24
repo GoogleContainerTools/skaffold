@@ -287,3 +287,66 @@ func TestIsOldImageManifestProblem(t *testing.T) {
 		})
 	}
 }
+
+func TestExpandBuildArgsFromImage(t *testing.T) {
+	tests := []struct {
+		description string
+		dockerfile  string
+		buildArgs   map[string]*string
+		expected    string
+	}{
+		{
+			description: "plain arg in FROM",
+			dockerfile:  "ARG TAG=1.21\nFROM golang:$TAG",
+			expected:    "golang:1.21",
+		},
+		{
+			description: "braced arg in FROM",
+			dockerfile:  "ARG REGISTRY=docker.io\nFROM ${REGISTRY}/golang",
+			expected:    "docker.io/golang",
+		},
+		{
+			description: "alternate value when arg is set",
+			dockerfile:  "ARG DOCKER_REGISTRY\nFROM ${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}python:3.10-buster",
+			buildArgs:   map[string]*string{"DOCKER_REGISTRY": util.Ptr("nexus")},
+			expected:    "nexus/python:3.10-buster",
+		},
+		{
+			description: "alternate value when arg is unset",
+			dockerfile:  "ARG DOCKER_REGISTRY\nFROM ${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}python:3.10-buster",
+			expected:    "python:3.10-buster",
+		},
+		{
+			description: "quoted default value when arg is unset",
+			dockerfile:  "ARG IMAGE1_IMAGE\nFROM ${IMAGE1_IMAGE:-\"test_skaffold-image1:latest\"}",
+			expected:    "test_skaffold-image1:latest",
+		},
+		{
+			description: "default value overridden by build arg",
+			dockerfile:  "ARG IMAGE1_IMAGE\nFROM ${IMAGE1_IMAGE:-\"test_skaffold-image1:latest\"}",
+			buildArgs:   map[string]*string{"IMAGE1_IMAGE": util.Ptr("custom-image1:v1")},
+			expected:    "custom-image1:v1",
+		},
+		{
+			description: "arg default referencing an earlier arg",
+			dockerfile:  "ARG REGISTRY=docker.io\nARG IMAGE=${REGISTRY}/golang\nFROM $IMAGE",
+			expected:    "docker.io/golang",
+		},
+	}
+
+	for _, test := range tests {
+		testutil.Run(t, test.description, func(t *testutil.T) {
+			res, err := parser.Parse(strings.NewReader(test.dockerfile))
+			t.CheckNoError(err)
+			t.CheckNoError(expandBuildArgs(res.AST.Children, test.buildArgs))
+
+			var image string
+			for _, node := range res.AST.Children {
+				if strings.ToLower(node.Value) == "from" {
+					image = fromInstruction(node).image
+				}
+			}
+			t.CheckDeepEqual(test.expected, image)
+		})
+	}
+}
