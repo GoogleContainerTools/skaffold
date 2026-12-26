@@ -16,6 +16,9 @@ are tagged as you see fit and pushed to the repository you specify. In the
 end of the workflow, Skaffold also helps you deploy the artifacts to your
 Kubernetes cluster, once again using the tools you prefer.
 
+[Compare Skaffold commands]({{< relref "/docs/workflows/ci-cd#choose-a-command" >}})
+to see which stages run together and how to reuse a build across stages.
+
 Skaffold allows you to skip stages. If, for example, you run Kubernetes
 locally with [Minikube](https://kubernetes.io/docs/setup/minikube/), Skaffold
 will not push artifacts to a remote repository.

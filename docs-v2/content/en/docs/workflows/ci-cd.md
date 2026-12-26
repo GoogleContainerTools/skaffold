@@ -17,18 +17,35 @@ Let's start with the simplest use case: a single, full deployment of your applic
 ## Run entire pipeline end-to-end
 {{< maturity "run" >}}
 
-`skaffold run` is a single command for a one-off deployment. It runs through every major phase of the Skaffold lifecycle: building your application images, tagging these images (and optionally pushing them to a remote registry), deploying your application to the target cluster, and monitoring the created resources for readiness.
+Use `skaffold run` for a one-time deployment from source. It builds and tags your
+images, runs the configured [tests]({{< relref "/docs/testers" >}}), renders the
+manifests with those images, and deploys them. By default, Skaffold
+[checks that the deployed resources are ready]({{< relref "/docs/status-check" >}}).
+Use `--skip-tests` to skip the test stage.
 
-We recommend `skaffold run` for the simplest Continuous Delivery setup, where it is sufficient to have a single step that deploys from version control to a cluster.
+## Choose a command
 
-For more sophisticated Continuous Delivery pipelines, Skaffold offers building blocks:
+| Command | What it does |
+| --- | --- |
+| `skaffold run` | Builds, tests, renders, and deploys once. |
+| [`skaffold dev`]({{< relref "/docs/workflows/dev" >}}) | Starts the development loop and watches for changes. It can sync files or rebuild and redeploy affected artifacts. |
+| [`skaffold build`](#traditional-continuous-delivery) | Builds and tags images. Save their references with `--file-output` for later steps. |
+| [`skaffold test`]({{< relref "/docs/testers" >}}) | Runs the configured tests against built images. |
+| [`skaffold deploy`](#traditional-continuous-delivery) | Renders manifests and deploys using existing images. |
+| [`skaffold render`](#separation-of-rendering-and-deployment) | Produces manifests without deploying. Pass `--build-artifacts` to reuse a build. |
+| [`skaffold apply`](#separation-of-rendering-and-deployment) | Deploys the rendered manifests you supply. |
+| [`skaffold verify`]({{< relref "/docs/verify" >}}) | Runs post-deployment verification separately from `skaffold run`. |
 
-- [status-check]({{<relref "/docs/status-check">}}) - 
-wait for `deployments` to stabilize and succeed only if all deployments are successful
-- [`skaffold build`]({{<relref "/docs/workflows/ci-cd#skaffold-build-skaffold-deploy">}}) - build, tag and push artifacts to a registry
-- [`skaffold deploy`]({{<relref "/docs/workflows/ci-cd#skaffold-build-skaffold-deploy">}})  - deploy built artifacts to a cluster
-- [`skaffold render`]({{<relref "/docs/workflows/ci-cd#skaffold-render-skaffold-apply">}})  - export the transformed Kubernetes manifests
-- [`skaffold apply`]({{<relref "/docs/workflows/ci-cd#skaffold-render-skaffold-apply">}}) - send hydrated Kubernetes manifests to the API server to create resources on the target cluster
+To split the work of `skaffold run` across CI jobs, pass the same build result
+to the test and deploy jobs. Share `build.json` between jobs and make the images
+available to each job, for example by pushing them to a registry. Start each job
+only if the previous one succeeded.
+
+```bash
+skaffold build --file-output build.json
+skaffold test --build-artifacts build.json
+skaffold deploy --build-artifacts build.json
+```
 
 ## Traditional continuous delivery
 
@@ -76,7 +93,14 @@ Starting deploy...
 Skaffold allows separating the generation of fully-hydrated Kubernetes manifests from the actual deployment of those manifests, using the `skaffold render` and
 `skaffold apply` commands. 
 
-`skaffold render` builds all application images from your artifacts, templates the newly-generated image tags into your Kubernetes manifests (based on your project's deployment configuration), and then prints out the final hydrated manifests to a file or your terminal.
+`skaffold render` inserts image references into your manifests and writes the
+result to a file or your terminal. By default, it uses image tags for a local
+cluster and looks up image digests in the registry for a remote cluster.
+Use `--digest-source=local` to build images as part of rendering, or
+`--build-artifacts build.json` to use a previous build. To use the tags in that
+file without a registry lookup, add `--digest-source=tag`. The `--offline` flag
+controls access to the Kubernetes API server.
+
 This allows you to capture the full, declarative state of your application in configuration, such that _applying_ the changes to your cluster can be done as a separate step.
 
 `skaffold apply` consumes one or more fully-hydrated Kubernetes manifests, and then sends the results directly to the Kubernetes control plane via `kubectl` to create resources on the target cluster. After creating the resources on your cluster, `skaffold apply` uses Skaffold's built-in health checking to monitor the created resources for readiness. See [resource health checks]({{<relref "/docs/status-check">}}) for more information on how Skaffold's resource health checking works.
@@ -104,10 +128,10 @@ GitOps-based CD pipelines traditionally see fully-hydrated Kubernetes manifests 
 
 ### Example: Hydrate manifests then deploy/apply to cluster
 
-First, use `skaffold render` to hydrate the Kubernetes resource file with a newly-built image tag:
+First, use `skaffold render` to hydrate the Kubernetes resource file with an image tag from your build:
 
 ```code
-$ skaffold render --output render.yaml
+$ skaffold render --build-artifacts build.json --digest-source=tag --output render.yaml
 ```
 ```yaml
 # render.yaml
