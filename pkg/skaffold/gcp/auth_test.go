@@ -22,6 +22,8 @@ package gcp
 import (
 	"fmt"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/docker/cli/cli/config/configfile"
 
@@ -152,4 +154,27 @@ func TestActiveUserCredentials(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestActiveUserCredentialsRefreshesExpiredToken(t *testing.T) {
+	testutil.Run(t, "", func(t *testutil.T) {
+		t.Override(&util.DefaultExecCommand, testutil.
+			CmdRunWithOutput("gcloud auth print-access-token --format=json", `{"token": "first"}`).
+			AndRunWithOutput("gcloud auth print-access-token --format=json", `{"token": "second"}`))
+
+		synctest.Test(t.T, func(*testing.T) {
+			creds, err := activeUserCredentials()
+			t.CheckNoError(err)
+
+			token, err := creds.TokenSource.Token()
+			t.CheckNoError(err)
+			t.CheckDeepEqual("first", token.AccessToken)
+
+			time.Sleep(time.Hour)
+
+			token, err = creds.TokenSource.Token()
+			t.CheckNoError(err)
+			t.CheckDeepEqual("second", token.AccessToken)
+		})
+	})
 }

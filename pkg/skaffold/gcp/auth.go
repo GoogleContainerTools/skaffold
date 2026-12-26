@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os/exec"
 	"sync"
+	"time"
 
 	"github.com/docker/cli/cli/config/configfile"
 	"golang.org/x/oauth2"
@@ -61,6 +62,10 @@ func AutoConfigureGCRCredentialHelper(cf *configfile.ConfigFile) {
 	}
 }
 
+// tokenLifetime is how long a token returned by gcloud is reused before asking gcloud again.
+// The gcloud output doesn't include the expiry, but gcloud refreshes tokens that expire within 5 minutes.
+const tokenLifetime = 4 * time.Minute
+
 type token struct {
 	Token string `json:"token"`
 }
@@ -81,7 +86,7 @@ func (ts tokenSource) Token() (*oauth2.Token, error) {
 	if err := json.Unmarshal(body.Bytes(), &t); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal gcloud command result into access token %v", err)
 	}
-	return &oauth2.Token{AccessToken: t.Token}, nil
+	return &oauth2.Token{AccessToken: t.Token, Expiry: time.Now().Add(tokenLifetime)}, nil
 }
 
 func activeUserCredentialsOnce() (*google.Credentials, error) {
