@@ -30,6 +30,7 @@ import (
 	sErrors "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/errors"
 	eventV2 "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/event/v2"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/output"
+	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/output/log"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/schema/latest"
 	schemautil "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/schema/util"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/util"
@@ -75,7 +76,9 @@ type RunAccessor struct {
 // NewAccessor creates a new RunAccessor to port forward Cloud Run services
 func NewAccessor(cfg Config, label string) *RunAccessor {
 	var forwarders []forwarder
-	resources := &resourceTracker{forwardedPorts: &util.PortSet{}, configuredForwards: cfg.PortForwardResources()}
+	forwards := cfg.PortForwardResources()
+	expandPortForwardTemplates(forwards)
+	resources := &resourceTracker{forwardedPorts: &util.PortSet{}, configuredForwards: forwards}
 	options := cfg.PortForwardOptions()
 
 	if options.ForwardServices(cfg.Mode()) {
@@ -83,6 +86,22 @@ func NewAccessor(cfg Config, label string) *RunAccessor {
 	}
 	return &RunAccessor{
 		resources: resources, forwarders: forwarders, label: label, singleRun: singleflight.Group{}}
+}
+
+// expandPortForwardTemplates expands environment variable templates in the
+// configured port forward resource names in place, mirroring the Kubernetes
+// port forwarder (see portforward.ResourceForwarder.Start). Cloud Run services
+// are matched by name in AddResource, so a templated resourceName such as
+// "{{ .USER }}-service" must be resolved before matching.
+func expandPortForwardTemplates(forwards []*latest.PortForwardResource) {
+	for _, forward := range forwards {
+		name, err := util.ExpandEnvTemplateOrFail(forward.Name, nil)
+		if err != nil {
+			log.Entry(context.TODO()).Warnf("cannot parse the name template on user defined port forwarder: %v", err)
+			continue
+		}
+		forward.Name = name
+	}
 }
 
 // AddResource tracks an additional resource to port forward

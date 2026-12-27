@@ -184,10 +184,65 @@ func TestResourcesAddedConfigurePorts(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "templated forward name has port set",
+			resources: []RunResourceName{
+				{
+					Project: "test-proj",
+					Region:  "test-region",
+					Service: "test-service",
+				},
+			},
+			forwardConfigs: []*latest.PortForwardResource{
+				{
+					Type:      "service",
+					Name:      "{{ .SKAFFOLD_TEST_PREFIX }}-service",
+					LocalPort: 9000,
+				},
+			},
+			outputs: []forwardedResource{
+				{
+					name: RunResourceName{
+						Project: "test-proj",
+						Region:  "test-region",
+						Service: "test-service",
+					},
+					port: 9000,
+				},
+			},
+		},
+		{
+			name: "templated forward name with unset variable has no port set",
+			resources: []RunResourceName{
+				{
+					Project: "test-proj",
+					Region:  "test-region",
+					Service: "test-service",
+				},
+			},
+			forwardConfigs: []*latest.PortForwardResource{
+				{
+					Type:      "service",
+					Name:      "{{ .SKAFFOLD_TEST_UNSET_VAR }}-service",
+					LocalPort: 9000,
+				},
+			},
+			outputs: []forwardedResource{
+				{
+					name: RunResourceName{
+						Project: "test-proj",
+						Region:  "test-region",
+						Service: "test-service",
+					},
+					port: 0,
+				},
+			},
+		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("SKAFFOLD_TEST_PREFIX", "test")
 			cfg := newTestConfig("")
 			cfg.forwards = test.forwardConfigs
 			accessor := NewAccessor(cfg, "")
