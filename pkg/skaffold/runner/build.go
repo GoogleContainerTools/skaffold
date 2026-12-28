@@ -24,8 +24,10 @@ import (
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/build"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/build/cache"
+	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/config"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/constants"
 	deployutil "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/deploy/util"
+	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/docker"
 	eventV2 "github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/event/v2"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/graph"
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/output"
@@ -96,6 +98,12 @@ func (r *Builder) Build(ctx context.Context, out io.Writer, artifacts []*latest.
 	default:
 	}
 
+	artifacts, err = r.applyDefaultRepoToCacheFrom(artifacts)
+	if err != nil {
+		eventV2.TaskFailed(constants.Build, err)
+		return nil, err
+	}
+
 	bRes, err := r.cache.Build(ctx, out, tags, artifacts, r.platforms, func(ctx context.Context, out io.Writer, tags tag.ImageTags, artifacts []*latest.Artifact, platforms platform.Resolver) ([]graph.Artifact, error) {
 		if len(artifacts) == 0 {
 			return nil, nil
@@ -127,6 +135,75 @@ func (r *Builder) Build(ctx context.Context, out io.Writer, artifacts []*latest.
 // ApplyDefaultRepo applies the default repo to a given image tag.
 func (r *Builder) ApplyDefaultRepo(tag string) (string, error) {
 	return deployutil.ApplyDefaultRepo(r.runCtx.GlobalConfig(), r.runCtx.DefaultRepo(), tag)
+}
+
+// applyDefaultRepoToCacheFrom rewrites cacheFrom entries whose base image matches
+// a defined artifact repository using the configured default-repo, leaving external
+// cache sources and exact self-references (handled per-tag by adjustCacheFrom) intact.
+func (r *Builder) applyDefaultRepoToCacheFrom(artifacts []*latest.Artifact) ([]*latest.Artifact, error) {
+	repo, err := config.GetDefaultRepo(r.runCtx.GlobalConfig(), r.runCtx.DefaultRepo())
+	if err != nil {
+		return nil, fmt.Errorf("getting default repo: %w", err)
+	}
+	if repo == "" {
+		return artifacts, nil
+	}
+
+	definedImages := make(map[string]struct{})
+	for _, p := range r.runCtx.GetPipelines() {
+		for _, a := range p.Build.Artifacts {
+			definedImages[a.ImageName] = struct{}{}
+		}
+	}
+	for _, a := range artifacts {
+		definedImages[a.ImageName] = struct{}{}
+	}
+
+	updated := make([]*latest.Artifact, len(artifacts))
+	for i, a := range artifacts {
+		if a.DockerArtifact == nil || len(a.DockerArtifact.CacheFrom) == 0 {
+			updated[i] = a
+			continue
+		}
+
+		cacheFrom := make([]string, len(a.DockerArtifact.CacheFrom))
+		changed := false
+		for j, from := range a.DockerArtifact.CacheFrom {
+			cacheFrom[j] = from
+			// Exact self-references are rewritten to the built image tag downstream.
+			if from == a.ImageName {
+				continue
+			}
+			parsed, err := docker.ParseReference(from)
+			if err != nil {
+				continue
+			}
+			if _, ok := definedImages[parsed.BaseName]; !ok {
+				continue
+			}
+			rewritten, err := r.ApplyDefaultRepo(from)
+			if err != nil {
+				return nil, err
+			}
+			if rewritten != from {
+				cacheFrom[j] = rewritten
+				changed = true
+			}
+		}
+
+		if !changed {
+			updated[i] = a
+			continue
+		}
+
+		artifactCopy := *a
+		dockerCopy := *a.DockerArtifact
+		dockerCopy.CacheFrom = cacheFrom
+		artifactCopy.DockerArtifact = &dockerCopy
+		updated[i] = &artifactCopy
+	}
+
+	return updated, nil
 }
 
 // HasBuilt returns true if this runner has built something.
