@@ -32,7 +32,6 @@ import (
 
 	"github.com/blang/semver"
 	"github.com/cenkalti/backoff/v4"
-	"golang.org/x/sync/errgroup"
 	apimachinery "k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/access"
@@ -301,63 +300,61 @@ func (h *Deployer) Deploy(ctx context.Context, out io.Writer, builds []graph.Art
 	// Sort levels in ascending order
 	sort.Ints(levels)
 
-	// Process each level in order
-	for _, level := range levels {
-		releases := levelByLevelReleases[level]
-		if len(levelByLevelReleases) > 1 {
-			olog.Entry(ctx).Infof("Installing level %d/%d releases (%d releases)", level+1, len(levelByLevelReleases), len(releases))
-		} else {
-			olog.Entry(ctx).Infof("Installing releases (%d releases)", len(releases))
+	deploy := func(ctx context.Context, release latest.HelmRelease) error {
+		chartVersion, err := util.ExpandEnvTemplateOrFail(release.Version, nil)
+		if err != nil {
+			return helm.UserErr(fmt.Sprintf("cannot expand chart version %q", release.Version), err)
 		}
 
-		g, levelCtx := errgroup.WithContext(ctx)
-		g.SetLimit(concurrency)
-		// Deploy releases in current level
-		for _, name := range releases {
-			release := releaseNameToRelease[name]
-
-			g.Go(func() error {
-				chartVersion, err := util.ExpandEnvTemplateOrFail(release.Version, nil)
-				if err != nil {
-					return helm.UserErr(fmt.Sprintf("cannot expand chart version %q", release.Version), err)
-				}
-
-				repo, err := util.ExpandEnvTemplateOrFail(release.Repo, nil)
-				if err != nil {
-					return helm.UserErr(fmt.Sprintf("cannot expand repo %q", release.Repo), err)
-				}
-
-				release.ChartPath, err = util.ExpandEnvTemplateOrFail(release.ChartPath, nil)
-				if err != nil {
-					return helm.UserErr(fmt.Sprintf("cannot expand chart path %q", release.ChartPath), err)
-				}
-
-				releaseName, err := util.ExpandEnvTemplateOrFail(release.Name, nil)
-				if err != nil {
-					return helm.UserErr(fmt.Sprintf("cannot expand release name %q", release.Name), err)
-				}
-
-				m, results, err := h.deployRelease(levelCtx, out, releaseName, release, builds, h.helmVersion, chartVersion, repo)
-				if err != nil {
-					return helm.UserErr(fmt.Sprintf("deploying %q", releaseName), err)
-				}
-
-				mu.Lock()
-				defer mu.Unlock()
-				manifests.Append(m)
-				for _, res := range results {
-					if trimmed := strings.TrimSpace(res.Namespace); trimmed != "" {
-						nsMap[trimmed] = struct{}{}
-					}
-				}
-
-				return nil
-			})
+		repo, err := util.ExpandEnvTemplateOrFail(release.Repo, nil)
+		if err != nil {
+			return helm.UserErr(fmt.Sprintf("cannot expand repo %q", release.Repo), err)
 		}
 
-		if err := g.Wait(); err != nil {
-			return err
+		release.ChartPath, err = util.ExpandEnvTemplateOrFail(release.ChartPath, nil)
+		if err != nil {
+			return helm.UserErr(fmt.Sprintf("cannot expand chart path %q", release.ChartPath), err)
 		}
+
+		releaseName, err := util.ExpandEnvTemplateOrFail(release.Name, nil)
+		if err != nil {
+			return helm.UserErr(fmt.Sprintf("cannot expand release name %q", release.Name), err)
+		}
+
+		m, results, err := h.deployRelease(ctx, out, releaseName, release, builds, h.helmVersion, chartVersion, repo)
+		if err != nil {
+			return helm.UserErr(fmt.Sprintf("deploying %q", releaseName), err)
+		}
+
+		mu.Lock()
+		defer mu.Unlock()
+		manifests.Append(m)
+		for _, res := range results {
+			if trimmed := strings.TrimSpace(res.Namespace); trimmed != "" {
+				nsMap[trimmed] = struct{}{}
+			}
+		}
+
+		return nil
+	}
+
+	if concurrency == 1 {
+		// Sequential installs keep the level order, so the order of the releases stays deterministic.
+		for _, level := range levels {
+			releases := levelByLevelReleases[level]
+			if len(levelByLevelReleases) > 1 {
+				olog.Entry(ctx).Infof("Installing level %d/%d releases (%d releases)", level+1, len(levelByLevelReleases), len(releases))
+			} else {
+				olog.Entry(ctx).Infof("Installing releases (%d releases)", len(releases))
+			}
+			for _, name := range releases {
+				if err := deploy(ctx, releaseNameToRelease[name]); err != nil {
+					return err
+				}
+			}
+		}
+	} else if err := deployWhenDependenciesFinish(ctx, h.Releases, concurrency, deploy); err != nil {
+		return err
 	}
 
 	// Let's make sure that every image tag is set with `--set`.
