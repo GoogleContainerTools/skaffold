@@ -831,6 +831,8 @@ func InititializationFailed(err error) {
 // SaveEventsToFile saves the current event log to the filepath provided
 func SaveEventsToFile(fp string) error {
 	handler.logLock.Lock()
+	defer handler.logLock.Unlock()
+
 	// Ensure that the filepath provided has the directories available when attemping to save the file.
 	dir := filepath.Dir(fp)
 	if err := os.MkdirAll(dir, 0700); err != nil {
@@ -851,6 +853,5 @@ func SaveEventsToFile(fp string) error {
 			return fmt.Errorf("writing string: %w", err)
 		}
 	}
-	handler.logLock.Unlock()
 	return nil
 }

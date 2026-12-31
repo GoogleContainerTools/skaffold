@@ -701,6 +701,22 @@ func TestSaveEventsToFile(t *testing.T) {
 	testutil.CheckDeepEqual(t, 2, devLoopCompleteEvents)
 }
 
+func TestSaveEventsToFileReleasesLockOnError(t *testing.T) {
+	notADir := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(notADir, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := SaveEventsToFile(filepath.Join(notADir, "events.log")); err == nil {
+		t.Fatal("expected an error")
+	}
+
+	if !handler.logLock.TryLock() {
+		t.Fatal("log lock is still held after a failed save")
+	}
+	handler.logLock.Unlock()
+}
+
 type config struct {
 	pipes   []latest.Pipeline
 	kubectx string
