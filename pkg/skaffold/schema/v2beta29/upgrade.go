@@ -50,58 +50,30 @@ func (c *SkaffoldConfig) Upgrade() (util.VersionedConfig, error) {
 	pkgutil.CloneThroughJSON(c, &newConfig)
 	newConfig.APIVersion = next.Version
 
-	var nProfiles []next.Profile
-	// seed with existing Profiles
-	if c.Profiles != nil {
-		pkgutil.CloneThroughJSON(newConfig.Profiles, &nProfiles)
-	}
-
-	oldPatchesMap := map[string][]JSONPatch{}
-	newPatchesMap := map[string][]next.JSONPatch{}
-	for i, p := range c.Profiles {
-		oldPatchesMap[p.Name], newPatchesMap[p.Name] = p.Patches, nProfiles[i].Patches
-	}
-	onePipelineUpgrader := NewOnePipelineUpgrader(oldPatchesMap, newPatchesMap)
-
-	err := util.UpgradePipelines(c, &newConfig, onePipelineUpgrader.upgradeOnePipeline)
-	if err != nil {
+	if err := util.UpgradePipelines(c, &newConfig, upgradeOnePipeline); err != nil {
 		return &newConfig, err
 	}
-	var newProfiles []next.Profile
-	// seed with existing Profiles
-	if c.Profiles != nil {
-		pkgutil.CloneThroughJSON(newConfig.Profiles, &newProfiles)
-	}
 
-	for i := range newProfiles {
-		if _, ok := newPatchesMap[newProfiles[i].Name]; ok {
-			newProfiles[i].Patches = newPatchesMap[newProfiles[i].Name]
-		}
-	}
-
-	// Update profiles patches
+	// A profile patch applies to the base pipeline with that profile's own
+	// overrides, not to every pipeline in the configuration. Convert it once
+	// using the Helm releases that will actually be patched by that profile.
 	for i, p := range c.Profiles {
-		newProfiles[i].Patches = duplicateHelmPatches(newProfiles[i].Patches)
-		upgradePatches(p.Patches, newProfiles[i].Patches)
+		helm := c.Deploy.HelmDeploy
+		if p.Deploy.HelmDeploy != nil {
+			helm = p.Deploy.HelmDeploy
+		}
+		patches := duplicateHelmPatches(newConfig.Profiles[i].Patches, helm != nil)
+		upgradePatches(p.Patches, patches)
+		upgraded, err := upgradeArtifactOverridesPatches(p.Patches, patches, helm)
+		if err != nil {
+			return &newConfig, fmt.Errorf("upgrading profile %q Helm artifactOverrides: %w", p.Name, err)
+		}
+		newConfig.Profiles[i].Patches = upgraded
 	}
-
-	newConfig.Profiles = newProfiles
 	return &newConfig, nil
 }
 
-type OnePipelineUpgrader struct {
-	oldPatchesMap map[string][]JSONPatch
-	newPatchesMap map[string][]next.JSONPatch
-}
-
-func NewOnePipelineUpgrader(oldPatchesMap map[string][]JSONPatch, newPatchesMap map[string][]next.JSONPatch) OnePipelineUpgrader {
-	return OnePipelineUpgrader{
-		oldPatchesMap: oldPatchesMap,
-		newPatchesMap: newPatchesMap,
-	}
-}
-
-func (opu *OnePipelineUpgrader) upgradeOnePipeline(oldPipeline, newPipeline interface{}) error {
+func upgradeOnePipeline(oldPipeline, newPipeline interface{}) error {
 	oldPL := oldPipeline.(*Pipeline)
 	newPL := newPipeline.(*next.Pipeline)
 
@@ -197,102 +169,73 @@ func (opu *OnePipelineUpgrader) upgradeOnePipeline(oldPipeline, newPipeline inte
 		newPL.Deploy.LegacyHelmDeploy.Flags = newHelm.Flags
 	}
 
-	err := upgradeArtifactOverridesPatches(opu.oldPatchesMap, opu.newPatchesMap, oldPL)
-	if err != nil {
-		return fmt.Errorf("error converting helm artifactOverrides during version upgrade: %w", err)
-	}
-
 	return nil
 }
 
-func upgradeArtifactOverridesPatches(oldsMap map[string][]JSONPatch, newsMap map[string][]next.JSONPatch, oldPL *Pipeline) error {
-	for k := range oldsMap {
-		for i, old := range oldsMap[k] {
-			if artifactOverridesRegexp.Match([]byte(old.Path)) {
-				idx, err := strconv.Atoi(strings.Split(old.Path, "/")[4])
-				if err != nil {
-					return err
-				}
-				newPathModified := strings.ReplaceAll(strings.ReplaceAll(old.Path, "/deploy/helm", "/manifests/helm"),
-					"artifactOverrides", "setValueTemplates")
-				if oldPL.Deploy.HelmDeploy != nil {
-					validV := pkgutil.SanitizeHelmTemplateValue(old.Value.Node.Value().(string))
-					n := &util.YamlpatchNode{}
+func upgradeArtifactOverridesPatches(olds []JSONPatch, news []next.JSONPatch, helm *HelmDeploy) ([]next.JSONPatch, error) {
+	if len(olds) == 0 {
+		return news, nil
+	}
+	upgraded := make([]next.JSONPatch, 0, len(news))
+	for i, old := range olds {
+		if !artifactOverridesRegexp.MatchString(old.Path) || helm == nil {
+			upgraded = append(upgraded, news[i])
+			continue
+		}
+		idx, err := strconv.Atoi(strings.Split(old.Path, "/")[4])
+		if err != nil || idx < 0 || idx >= len(helm.Releases) {
+			return nil, fmt.Errorf("invalid release index in patch path %q", old.Path)
+		}
+		newPath := strings.ReplaceAll(strings.ReplaceAll(old.Path, "/deploy/helm", "/manifests/helm"),
+			"artifactOverrides", "setValueTemplates")
 
-					if oldPL.Deploy.HelmDeploy.Releases[idx].ImageStrategy.HelmConventionConfig != nil {
-						err = yaml.Unmarshal([]byte(fmt.Sprintf("\"{{.IMAGE_TAG_%s}}@{{.IMAGE_DIGEST_%s}}\"", validV, validV)), n)
-						if err != nil {
-							return err
-						}
+		// A remove operation has no value. For the Helm convention it removes
+		// every template generated for the original artifact override.
+		remove := old.Op == "remove"
+		var validV string
+		if !remove {
+			if old.Value == nil {
+				return nil, fmt.Errorf("missing artifact override value for patch path %q", old.Path)
+			}
+			value, ok := old.Value.Node.Value().(string)
+			if !ok {
+				return nil, fmt.Errorf("expected a string artifact override value for patch path %q", old.Path)
+			}
+			validV = pkgutil.SanitizeHelmTemplateValue(value)
+		}
 
-						newsMap[k][i] = next.JSONPatch{
-							Op:    newsMap[k][i].Op,
-							Path:  newPathModified + ".tag",
-							From:  newsMap[k][i].From,
-							Value: n,
-						}
-
-						if oldPL.Deploy.HelmDeploy.Releases[idx].ImageStrategy.HelmConventionConfig.ExplicitRegistry {
-							// is 'helm' imageStrategy + explicitRegistry
-							n := &util.YamlpatchNode{}
-							err = yaml.Unmarshal([]byte(fmt.Sprintf("\"{{.IMAGE_DOMAIN_%s}}\"", validV)), n)
-							if err != nil {
-								return err
-							}
-
-							newsMap[k] = append(newsMap[k], next.JSONPatch{
-								Op:    newsMap[k][i].Op,
-								Path:  newPathModified + ".registry",
-								From:  newsMap[k][i].From,
-								Value: n,
-							})
-
-							n = &util.YamlpatchNode{}
-							err := yaml.Unmarshal([]byte(fmt.Sprintf("\"{{.IMAGE_REPO_NO_DOMAIN_%s}}\"", validV)), n)
-							if err != nil {
-								return err
-							}
-
-							newsMap[k] = append(newsMap[k], next.JSONPatch{
-								Op:    newsMap[k][i].Op,
-								Path:  newPathModified + ".repository",
-								From:  newsMap[k][i].From,
-								Value: n,
-							})
-						} else {
-							// is 'helm' imageStrategy
-							n = &util.YamlpatchNode{}
-							err := yaml.Unmarshal([]byte(fmt.Sprintf("\"{{.IMAGE_REPO_%s}}\"", validV)), n)
-							if err != nil {
-								return err
-							}
-
-							newsMap[k] = append(newsMap[k], next.JSONPatch{
-
-								Op:    newsMap[k][i].Op,
-								Path:  newPathModified + ".repository",
-								From:  newsMap[k][i].From,
-								Value: n,
-							})
-						}
-					} else {
-						// is 'fqn' imageStrategy
-						// replace commonly used image name chars that are illegal helm template chars "/" & "-" with "_"
-						newValue := fmt.Sprintf("\"{{.IMAGE_FULLY_QUALIFIED_%s}}\"", validV)
-
-						n := &util.YamlpatchNode{}
-						err := yaml.Unmarshal([]byte(newValue), n)
-						if err != nil {
-							return err
-						}
-						newsMap[k][i].Value = n
-						newsMap[k][i].Path = newPathModified
-					}
-				}
+		type template struct {
+			suffix string
+			value  string
+		}
+		templates := []template{{"", fmt.Sprintf("{{.IMAGE_FULLY_QUALIFIED_%s}}", validV)}}
+		if strategy := helm.Releases[idx].ImageStrategy.HelmConventionConfig; strategy != nil {
+			templates = []template{{".tag", fmt.Sprintf("{{.IMAGE_TAG_%s}}@{{.IMAGE_DIGEST_%s}}", validV, validV)}}
+			if strategy.ExplicitRegistry {
+				templates = append(templates, template{".registry", fmt.Sprintf("{{.IMAGE_DOMAIN_%s}}", validV)},
+					template{".repository", fmt.Sprintf("{{.IMAGE_REPO_NO_DOMAIN_%s}}", validV)})
+			} else {
+				templates = append(templates, template{".repository", fmt.Sprintf("{{.IMAGE_REPO_%s}}", validV)})
 			}
 		}
+		// Keep expansions together in the original patch order; in particular,
+		// removing an override before adding it back must not be reordered.
+		for _, tmpl := range templates {
+			patch := news[i]
+			patch.Path = newPath + tmpl.suffix
+			patch.Value = nil
+			if !remove {
+				n := &util.YamlpatchNode{}
+				if err := yaml.Unmarshal([]byte(fmt.Sprintf("\"%s\"", tmpl.value)), n); err != nil {
+					return nil, err
+				}
+				patch.Value = n
+			}
+			upgraded = append(upgraded, patch)
+		}
 	}
-	return nil
+	// Keep duplicates of ordinary Helm patches after the render-side patches.
+	return append(upgraded, news[len(olds):]...), nil
 }
 
 func upgradePatches(olds []JSONPatch, news []next.JSONPatch) {
@@ -301,7 +244,7 @@ func upgradePatches(olds []JSONPatch, news []next.JSONPatch) {
 			// For the following cases:
 			// 1. this is handled by upgradeArtifactOverridesPatches.
 			// 2. We don't update Helm deployer hook patches due to they shouldn only be present in the deploy stanza, not in the manifest.
-			if artifactOverridesRegexp.Match([]byte(old.Path)) || isHelmDeployerHookPatch(old.Path) {
+			if artifactOverridesRegexp.MatchString(old.Path) || isHelmDeployerHookPatch(old.Path) {
 				continue
 			}
 			if strings.Contains(old.Path, str) {
@@ -352,10 +295,10 @@ func mergeKustomizeIntoKubectlDeployer(newPL *next.Pipeline, oldPL *Pipeline) er
 }
 
 // duplicate the original helm profile patches to the end
-func duplicateHelmPatches(patches []next.JSONPatch) []next.JSONPatch {
+func duplicateHelmPatches(patches []next.JSONPatch, migrateArtifactOverrides bool) []next.JSONPatch {
 	var duplicates []next.JSONPatch
 	for i := range patches {
-		if !strings.Contains(patches[i].Path, "/deploy/helm") || isHelmDeployerHookPatch(patches[i].Path) {
+		if !strings.Contains(patches[i].Path, "/deploy/helm") || isHelmDeployerHookPatch(patches[i].Path) || (migrateArtifactOverrides && artifactOverridesRegexp.MatchString(patches[i].Path)) {
 			continue
 		}
 		duplicates = append(duplicates, patches[i])

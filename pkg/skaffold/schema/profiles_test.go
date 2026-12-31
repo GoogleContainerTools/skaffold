@@ -884,3 +884,64 @@ func setupFakeKubeConfig(t *testutil.T, config api.Config) {
 		return config, nil
 	})
 }
+
+func TestApplyUpgradedArtifactOverrideProfiles(t *testing.T) {
+	const config = `apiVersion: skaffold/v2beta29
+kind: Config
+build:
+  artifacts: [{image: app}, {image: web}]
+deploy:
+  helm:
+    releases:
+      - name: r
+        chartPath: chart
+        artifactOverrides: {image: app}
+%sprofiles:
+  - name: remove
+    patches:
+      - op: remove
+        path: /deploy/helm/releases/0/artifactOverrides/image
+  - name: replace
+    patches:
+      - op: replace
+        path: /deploy/helm/releases/0/artifactOverrides/image
+        value: web
+  - name: unrelated
+    deploy:
+      helm:
+        releases: []
+`
+	for _, strategy := range []struct {
+		name, yaml  string
+		replacement util.FlatMap
+	}{
+		{"fqn", "", util.FlatMap{"image": "{{.IMAGE_FULLY_QUALIFIED_web}}"}},
+		{"helm", "        imageStrategy: {helm: {}}\n", util.FlatMap{
+			"image.tag":        "{{.IMAGE_TAG_web}}@{{.IMAGE_DIGEST_web}}",
+			"image.repository": "{{.IMAGE_REPO_web}}",
+		}},
+		{"helm with explicit registry", "        imageStrategy: {helm: {explicitRegistry: true}}\n", util.FlatMap{
+			"image.tag":        "{{.IMAGE_TAG_web}}@{{.IMAGE_DIGEST_web}}",
+			"image.registry":   "{{.IMAGE_DOMAIN_web}}",
+			"image.repository": "{{.IMAGE_REPO_NO_DOMAIN_web}}",
+		}},
+	} {
+		for _, profile := range []string{"remove", "replace"} {
+			testutil.Run(t, strategy.name+" "+profile, func(t *testutil.T) {
+				setupFakeKubeConfig(t, api.Config{CurrentContext: "prod-context"})
+				file := t.NewTempDir().Write("skaffold.yaml", fmt.Sprintf(config, strategy.yaml)).Path("skaffold.yaml")
+				parsed, err := ParseConfigAndUpgrade(file)
+				t.CheckNoError(err)
+				skaffoldConfig := parsed[0].(*latest.SkaffoldConfig)
+				_, _, err = ApplyProfiles(skaffoldConfig, map[string]configlocations.YAMLOverrideInfo{}, cfg.SkaffoldOptions{}, []string{profile})
+				t.CheckNoError(err)
+				values := skaffoldConfig.Render.Helm.Releases[0].SetValueTemplates
+				if profile == "remove" {
+					t.CheckDeepEqual(0, len(values))
+				} else {
+					t.CheckDeepEqual(strategy.replacement, values)
+				}
+			})
+		}
+	}
+}
