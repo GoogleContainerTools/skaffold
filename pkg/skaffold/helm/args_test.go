@@ -23,6 +23,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/schema/latest"
+	"github.com/GoogleContainerTools/skaffold/v2/pkg/skaffold/yaml"
 	"github.com/GoogleContainerTools/skaffold/v2/testutil"
 )
 
@@ -179,4 +181,39 @@ func TestExtractValueFileFromGCS(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConstructOverrideArgsPreservesNullValues(t *testing.T) {
+	const raw = `
+name: demo
+setValues:
+  top: null
+  nested:
+    child: ~
+  literal: "<nil>"
+setValueTemplates:
+  tplTop: null
+  tplList:
+    - null
+    - kept
+`
+	var release latest.HelmRelease
+	if err := yaml.UnmarshalStrict([]byte(raw), &release); err != nil {
+		t.Fatalf("unmarshal HelmRelease: %v", err)
+	}
+
+	got, err := ConstructOverrideArgs(&release, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("ConstructOverrideArgs: %v", err)
+	}
+
+	want := []string{
+		"--set", "literal=<nil>",
+		"--set", "nested.child=null",
+		"--set", "top=null",
+		"--set", "tplList[0]=null",
+		"--set", "tplList[1]=kept",
+		"--set", "tplTop=null",
+	}
+	testutil.CheckDeepEqual(t, want, got)
 }

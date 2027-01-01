@@ -117,6 +117,8 @@ func processItem(item interface{}, result map[string]string, currK string) {
 		buildFlatMap(v, result, fmt.Sprintf("%v.", currK))
 	case []interface{}:
 		buildFlatList(v, result, currK)
+	case nil:
+		result[currK] = "null"
 	default:
 		result[currK] = fmt.Sprintf("%v", v)
 	}
